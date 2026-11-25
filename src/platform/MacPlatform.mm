@@ -477,6 +477,14 @@ bool startFilePromiseDrag(QWidget *source, const QVector<PromisedItem> &items, c
     g_internalDragData = internalData;
     g_internalDrag = true;
     NSDraggingSession *session = [view beginDraggingSessionWithItems:dragItems event:event source:g_dragSource];
+    if (!session) {
+        // No session means draggingSession:endedAtPoint: never runs to clear
+        // the flag. Left set, every later drop from Finder would be taken
+        // for an internal move and silently ignored.
+        g_internalDrag = false;
+        g_internalDragData.clear();
+        return false;
+    }
     session.animatesToStartingPositionsOnCancelOrFail = YES;
     session.draggingFormation = NSDraggingFormationPile;
     return true;

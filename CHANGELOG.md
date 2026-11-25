@@ -8,6 +8,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Email: jasontuan.dev@gmail.com
 - Website: https://tuanquynh.com
 
+## [1.0.2] - 2026-11-25
+
+### Fixed
+
+- Drag and drop with Finder could stop working. If macOS did not start the
+  drag session for files dragged out of MacDroid, the app kept treating every
+  later drag as an internal move, so files dropped from Finder were silently
+  ignored. The internal drag state is now cleared when no session starts.
+
 ## [1.0.1] - 2026-11-16
 
 ### Added
