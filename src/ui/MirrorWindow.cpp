@@ -2,15 +2,21 @@
 
 #include "app/Theme.h"
 #include "core/MirrorSession.h"
+#include "platform/MacPlatform.h"
 #include "ui/GlassWidgets.h"
 #include "ui/Icons.h"
 #include "ui/MirrorView.h"
 
 #include <QClipboard>
+#include <QCheckBox>
 #include <QCloseEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QLineEdit>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QPointer>
 #include <QPushButton>
 #include <QScreen>
 #include <QStackedWidget>
@@ -98,6 +104,7 @@ QWidget *MirrorWindow::buildSideBar()
             {"speaker.wave.3", tr("Volume Up"), [this] { pressKey(AKEYCODE_VOLUME_UP); }},
             {"speaker.wave.1", tr("Volume Down"), [this] { pressKey(AKEYCODE_VOLUME_DOWN); }},
             {"power", tr("Power"), [this] { pressKey(AKEYCODE_POWER); }},
+            {"lock.open", tr("Unlock Phone (⌥-click to enter a different PIN)"), [this] { unlockClicked(); }},
         },
         {
             {"bell", tr("Notifications"), [this] { m_session->expandNotificationPanel(); }},
@@ -237,6 +244,7 @@ void MirrorWindow::onStateChanged()
         showStatus(QStringLiteral("smartphone"), tr("Connecting to the phone…"), QString(), false);
         break;
     case State::Streaming:
+        m_unlocking = false;
         m_stack->setCurrentIndex(0);
         m_side->setEnabled(true);
         m_view->setFocus();
@@ -288,6 +296,124 @@ void MirrorWindow::onStateChanged()
         break;
     }
     }
+}
+
+void MirrorWindow::unlockClicked()
+{
+    if (m_unlocking)
+        return;
+    const QString saved = MacPlatform::readUnlockSecret(m_session->serial());
+    const bool alt = QGuiApplication::keyboardModifiers() & Qt::AltModifier;
+    if (!saved.isEmpty() && !alt)
+        runUnlock(saved, true);
+    else
+        askAndUnlock(QString());
+}
+
+void MirrorWindow::askAndUnlock(const QString &error)
+{
+    const QString serial = m_session->serial();
+    const bool hasSaved = !MacPlatform::readUnlockSecret(serial).isEmpty();
+    const QString name = m_session->deviceName().isEmpty() ? tr("the phone") : m_session->deviceName();
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Unlock Phone"));
+    dlg.setWindowModality(Qt::WindowModal);   // sheet on macOS
+    auto *v = new QVBoxLayout(&dlg);
+    auto *title = new QLabel(tr("Unlock %1").arg(name), &dlg);
+    QFont tf = title->font();
+    tf.setWeight(QFont::Bold);
+    title->setFont(tf);
+    v->addWidget(title);
+    auto *info = new QLabel(tr("Enter the PIN or password of the phone. MacDroid wakes the phone, opens the lock "
+                               "screen and types it for you. Android hides the PIN pad from the mirror, so you "
+                               "will not see it on the Mac."), &dlg);
+    info->setWordWrap(true);
+    info->setFixedWidth(340);
+    Theme::setSecondary(info, 0.7);
+    v->addWidget(info);
+    if (!error.isEmpty()) {
+        auto *err = new QLabel(error, &dlg);
+        err->setWordWrap(true);
+        err->setFixedWidth(340);
+        err->setStyleSheet(QStringLiteral("color: #d70015;"));
+        v->addWidget(err);
+    }
+    auto *field = new QLineEdit(&dlg);
+    field->setEchoMode(QLineEdit::Password);
+    field->setPlaceholderText(tr("PIN or password"));
+    field->setAttribute(Qt::WA_MacShowFocusRect, true);
+    v->addWidget(field);
+    auto *remember = new QCheckBox(tr("Remember in my Keychain for this phone"), &dlg);
+    remember->setChecked(true);
+    remember->setToolTip(tr("Next time, one click on the lock button unlocks the phone."));
+    v->addWidget(remember);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    buttons->button(QDialogButtonBox::Ok)->setText(tr("Unlock"));
+    buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
+    connect(field, &QLineEdit::textChanged, &dlg, [buttons](const QString &t) {
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(!t.isEmpty());
+    });
+    if (hasSaved) {
+        QPushButton *forget = buttons->addButton(tr("Forget Saved PIN"), QDialogButtonBox::DestructiveRole);
+        connect(forget, &QPushButton::clicked, &dlg, [&dlg, serial, this] {
+            MacPlatform::deleteUnlockSecret(serial);
+            m_view->showToast(tr("Saved PIN removed"));
+            dlg.reject();
+        });
+    }
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    v->addWidget(buttons);
+    field->setFocus();
+
+    if (dlg.exec() != QDialog::Accepted || field->text().isEmpty()) {
+        m_view->setFocus();
+        return;
+    }
+    const QString secret = field->text();
+    field->clear();
+    if (remember->isChecked())
+        MacPlatform::saveUnlockSecret(serial, secret);
+    else
+        MacPlatform::deleteUnlockSecret(serial);
+    m_view->setFocus();
+    runUnlock(secret, false);
+}
+
+void MirrorWindow::runUnlock(const QString &secret, bool usedSaved)
+{
+    if (!m_session->canControl())
+        return;
+    m_unlocking = true;
+    m_view->showToast(tr("Unlocking…"), 10000);
+    QPointer<MirrorWindow> self(this);
+    m_session->unlock(secret, [self, usedSaved](MirrorSession::UnlockResult r) {
+        if (!self)
+            return;
+        self->m_unlocking = false;
+        using R = MirrorSession::UnlockResult;
+        switch (r) {
+        case R::AlreadyUnlocked:
+            self->m_view->showToast(tr("The phone is already unlocked"));
+            break;
+        case R::Unlocked:
+            self->m_view->showToast(tr("Phone unlocked"));
+            break;
+        case R::Unverified:
+            self->m_view->showToast(tr("PIN entered on the phone"));
+            break;
+        case R::StillLocked:
+            self->m_view->showToast(QString(), 1);
+            self->askAndUnlock(usedSaved ? tr("The saved PIN did not unlock the phone. Enter it again.")
+                                         : tr("The phone is still locked. Check the PIN and try again."));
+            break;
+        case R::NotConnected:
+            self->m_view->showToast(QString(), 1);
+            break;
+        }
+    });
 }
 
 void MirrorWindow::onVideoSizeChanged(QSize size)

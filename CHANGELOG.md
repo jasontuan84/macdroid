@@ -22,12 +22,21 @@ and the project uses [Semantic Versioning](https://semver.org/).
   - Keyboard typing, including macOS input methods such as Vietnamese Telex.
     ⌘C / ⌘X / ⌘V copy, cut and paste between the Mac and the phone.
   - Buttons for Back, Home, Recent Apps, volume, power, notifications, rotate
-    and screenshot.
+    and screenshot, in a bar centred below the screen.
+  - **Unlock Phone** button: wakes the phone, opens the PIN pad and types the
+    PIN or password, then checks that the phone is unlocked. Android hides the
+    PIN pad from the mirror (secure window), but input still reaches it. The
+    PIN can be remembered per phone in the macOS Keychain for one-click unlock
+    (⌥-click to enter a different one); it is never written to settings or logs.
   - Step-by-step help when USB debugging is off or not yet allowed; the window
     connects as soon as the phone is ready.
   - Uses ADB and the unmodified scrcpy-server 5.0.1 (Apache 2.0, in
     `third_party/scrcpy`), pushed to `/data/local/tmp` while mirroring. No app
     is installed on the phone.
+
+### Changed
+
+- The menu bar item *Open MacDroid* is now *Phone Browser*.
 
 ## [1.0.2] - 2026-11-25
 

@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QPointer>
+#include <QTimer>
 #include <QWidget>
 
 class MirrorSession;
@@ -23,6 +24,8 @@ public:
 
     void setFrame(const QImage &frame);
     void clearFrame();
+    // Short message in a capsule at the top of the phone screen.
+    void showToast(const QString &text, int ms = 2500);
     // Area the phone screen is drawn in (letterboxed, keeps aspect ratio).
     QRectF screenRect() const;
 
@@ -50,6 +53,8 @@ private:
     MirrorSession *m_session;
     QImage m_frame;
     QString m_preedit;
+    QString m_toast;
+    QTimer m_toastTimer;
     bool m_fingerDown = false;
     bool m_pinch = false;
     QPoint m_lastDevicePos;

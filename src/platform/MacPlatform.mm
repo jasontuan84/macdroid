@@ -7,6 +7,7 @@
 
 #import <AppKit/AppKit.h>
 #import <QuickLookThumbnailing/QuickLookThumbnailing.h>
+#import <Security/Security.h>
 #import <ServiceManagement/ServiceManagement.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <UserNotifications/UserNotifications.h>
@@ -550,6 +551,69 @@ QStringList pasteboardFilePaths()
     for (NSURL *url in urls)
         out << QString::fromNSString(url.path);
     return out;
+}
+
+// ------------------------------------------------------------------ keychain
+
+namespace {
+NSString *const kUnlockService = @"com.bliksund.macdroid.phone-unlock";
+
+// Login keychain (file based): the data protection keychain needs a signed
+// keychain-access-groups entitlement, which ad-hoc builds do not have.
+NSMutableDictionary *unlockQuery(const QString &phoneSerial)
+{
+    return [@{
+        (id)kSecClass: (id)kSecClassGenericPassword,
+        (id)kSecAttrService: kUnlockService,
+        (id)kSecAttrAccount: ns(phoneSerial),
+    } mutableCopy];
+}
+} // namespace
+
+QString readUnlockSecret(const QString &phoneSerial)
+{
+    if (phoneSerial.isEmpty())
+        return {};
+    @autoreleasepool {
+        NSMutableDictionary *q = unlockQuery(phoneSerial);
+        q[(id)kSecReturnData] = @YES;
+        q[(id)kSecMatchLimit] = (id)kSecMatchLimitOne;
+        CFTypeRef result = nullptr;
+        if (SecItemCopyMatching((__bridge CFDictionaryRef)q, &result) != errSecSuccess || !result)
+            return {};
+        NSData *data = (__bridge_transfer NSData *)result;
+        return QString::fromUtf8(static_cast<const char *>(data.bytes), qsizetype(data.length));
+    }
+}
+
+bool saveUnlockSecret(const QString &phoneSerial, const QString &secret)
+{
+    if (phoneSerial.isEmpty() || secret.isEmpty())
+        return false;
+    @autoreleasepool {
+        const QByteArray utf8 = secret.toUtf8();
+        NSData *data = [NSData dataWithBytes:utf8.constData() length:NSUInteger(utf8.size())];
+        NSMutableDictionary *q = unlockQuery(phoneSerial);
+        OSStatus st = SecItemUpdate((__bridge CFDictionaryRef)q,
+                                    (__bridge CFDictionaryRef) @{(id)kSecValueData: data});
+        if (st == errSecItemNotFound) {
+            q[(id)kSecValueData] = data;
+            q[(id)kSecAttrLabel] = @"MacDroid phone unlock";
+            st = SecItemAdd((__bridge CFDictionaryRef)q, nullptr);
+        }
+        if (st != errSecSuccess)
+            qWarning("Keychain: could not save the unlock secret (%d)", int(st));
+        return st == errSecSuccess;
+    }
+}
+
+void deleteUnlockSecret(const QString &phoneSerial)
+{
+    if (phoneSerial.isEmpty())
+        return;
+    @autoreleasepool {
+        SecItemDelete((__bridge CFDictionaryRef)unlockQuery(phoneSerial));
+    }
 }
 
 } // namespace MacPlatform

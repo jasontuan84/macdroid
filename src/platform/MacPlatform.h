@@ -79,4 +79,10 @@ QByteArray pasteboardInternalItems();
 // our own lazy provider.
 QStringList pasteboardFilePaths();
 
+// ---- keychain: phone unlock secrets (generic passwords, one per phone serial)
+// Stored only in the user's login keychain, never in settings or logs.
+QString readUnlockSecret(const QString &phoneSerial);
+bool saveUnlockSecret(const QString &phoneSerial, const QString &secret);
+void deleteUnlockSecret(const QString &phoneSerial);
+
 } // namespace MacPlatform

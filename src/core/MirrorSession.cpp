@@ -637,6 +637,91 @@ void MirrorSession::rotateDevice()
     sendControl(QByteArray(1, char(RotateDevice)));
 }
 
+void MirrorSession::after(int ms, std::function<void()> fn)
+{
+    const int gen = m_generation;
+    QTimer::singleShot(ms, this, [this, gen, fn] {
+        if (gen == m_generation && canControl())
+            fn();
+    });
+}
+
+void MirrorSession::queryLockState(std::function<void(bool, bool, bool)> done)
+{
+    // Both lines exist on Android 10-16: "mWakefulness=Awake|Asleep|Dozing|Dreaming"
+    // (dumpsys power) and "isKeyguardShowing=true|false" (dumpsys window).
+    const QString cmd = QStringLiteral("dumpsys power | grep -m1 mWakefulness=; "
+                                       "dumpsys window | grep -m1 isKeyguardShowing=");
+    m_adb->run({QStringLiteral("-s"), m_serial, QStringLiteral("shell"), cmd},
+               [done](const AdbClient::Result &r) {
+        const QString out = QString::fromUtf8(r.out);
+        const int w = int(out.indexOf(QLatin1String("mWakefulness=")));
+        const int k = int(out.indexOf(QLatin1String("isKeyguardShowing=")));
+        if (!r.started || w < 0 || k < 0)
+            return done(false, false, false);
+        const bool awake = out.mid(w + 13, 5) == QLatin1String("Awake");
+        const bool locked = out.mid(k + 18, 4) == QLatin1String("true");
+        done(true, awake, locked);
+    }, 5000);
+}
+
+void MirrorSession::unlock(const QString &secret, std::function<void(UnlockResult)> done)
+{
+    constexpr int AKEYCODE_ENTER = 66;
+    constexpr int AKEYCODE_WAKEUP = 224;   // turns the screen on, no-op when already on
+    if (!canControl() || m_videoSize.isEmpty())
+        return done(UnlockResult::NotConnected);
+
+    const int gen = m_generation;
+    queryLockState([this, gen, secret, done](bool known, bool awake, bool locked) {
+        if (gen != m_generation || !canControl())
+            return done(UnlockResult::NotConnected);
+        if (known && awake && !locked)
+            return done(UnlockResult::AlreadyUnlocked);
+
+        // 1. Screen on.
+        injectKeycode(KeyDown, AKEYCODE_WAKEUP);
+        injectKeycode(KeyUp, AKEYCODE_WAKEUP);
+        if (known && !locked)
+            return after(600, [done] { done(UnlockResult::Unlocked); }); // no lock screen (or Smart Lock)
+
+        // 2. Swipe up from the bottom to bring up the PIN pad.
+        after(700, [this, secret, done, known] {
+            const int x = m_videoSize.width() / 2;
+            const int y0 = m_videoSize.height() * 85 / 100;
+            const int y1 = m_videoSize.height() * 30 / 100;
+            constexpr int steps = 12;
+            injectTouch(MotionDown, kPointerGenericFinger, {x, y0}, 1.0f);
+            for (int i = 1; i <= steps; ++i) {
+                after(i * 18, [this, x, y0, y1, i] {
+                    injectTouch(i < steps ? MotionMove : MotionUp, kPointerGenericFinger,
+                                {x, y0 + (y1 - y0) * i / steps}, i < steps ? 1.0f : 0.0f);
+                });
+            }
+            // 3. Type the secret (always as key events: the lock screen does
+            //    not accept a clipboard paste), then Enter.
+            after(steps * 18 + 800, [this, secret, done, known] {
+                injectText(secret);
+                after(250, [this, done, known] {
+                    injectKeycode(KeyDown, AKEYCODE_ENTER);
+                    injectKeycode(KeyUp, AKEYCODE_ENTER);
+                    // 4. Check the result.
+                    after(1300, [this, done, known] {
+                        const int gen2 = m_generation;
+                        queryLockState([this, gen2, done, known](bool ok, bool, bool stillLocked) {
+                            if (gen2 != m_generation)
+                                return done(UnlockResult::NotConnected);
+                            if (!ok || !known)
+                                return done(UnlockResult::Unverified);
+                            done(stillLocked ? UnlockResult::StillLocked : UnlockResult::Unlocked);
+                        });
+                    });
+                });
+            });
+        });
+    });
+}
+
 void MirrorSession::setDisplayPower(bool on)
 {
     QByteArray b;

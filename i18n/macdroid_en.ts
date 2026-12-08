@@ -492,6 +492,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Unlock Phone (⌥-click to enter a different PIN)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Notifications</source>
         <translation type="unfinished"></translation>
     </message>
@@ -573,6 +577,70 @@
     </message>
     <message>
         <source>Connect the phone again and click Try Again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlock Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlock %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter the PIN or password of the phone. MacDroid wakes the phone, opens the lock screen and types it for you. Android hides the PIN pad from the mirror, so you will not see it on the Mac.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Remember in my Keychain for this phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Next time, one click on the lock button unlocks the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Forget Saved PIN</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved PIN removed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlocking…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The phone is already unlocked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone unlocked</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>PIN entered on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The saved PIN did not unlock the phone. Enter it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The phone is still locked. Check the PIN and try again.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

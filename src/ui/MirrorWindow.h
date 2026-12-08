@@ -43,6 +43,9 @@ private:
     void showStatus(const QString &symbol, const QString &title, const QString &body, bool retry);
     void pressKey(int keycode);
     void fitToVideo(QSize size);
+    void unlockClicked();
+    void askAndUnlock(const QString &error);
+    void runUnlock(const QString &secret, bool usedSaved);
 
     MirrorSession *m_session;
     MirrorView *m_view;
@@ -55,4 +58,5 @@ private:
     QTimer m_pollTimer;
     QString m_preferredSerial;
     QSize m_fittedFor;
+    bool m_unlocking = false;
 };

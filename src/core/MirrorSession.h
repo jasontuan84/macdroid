@@ -8,6 +8,7 @@
 #include <QString>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 class AdbClient;
@@ -57,6 +58,7 @@ public:
     Problem problem() const { return m_problem; }
     QString detail() const { return m_detail; }
     QString deviceName() const { return m_deviceName; }
+    QString serial() const { return m_serial; }
     QSize videoSize() const { return m_videoSize; }
     bool canControl() const { return m_state == State::Streaming && m_control; }
 
@@ -73,6 +75,13 @@ public:
     void collapsePanels();
     void rotateDevice();
     void setDisplayPower(bool on);
+
+    // Unlocks the phone with its PIN or password: wakes the screen, swipes
+    // up to the PIN pad and types `secret` + Enter. Android hides the PIN pad
+    // from the mirror (secure window), but input still reaches it.
+    // The secret is only sent over the control socket, never logged.
+    enum class UnlockResult { AlreadyUnlocked, Unlocked, StillLocked, Unverified, NotConnected };
+    void unlock(const QString &secret, std::function<void(UnlockResult)> done);
 
 signals:
     void stateChanged();
@@ -93,6 +102,9 @@ private:
     bool parseVideo();
     void sendControl(const QByteArray &msg);
     void cleanupConnection();
+    // Screen and lock state read with dumpsys; `known` is false if it could not be parsed.
+    void queryLockState(std::function<void(bool known, bool awake, bool locked)> done);
+    void after(int ms, std::function<void()> fn);
 
     AdbClient *m_adb;
     State m_state = State::Idle;

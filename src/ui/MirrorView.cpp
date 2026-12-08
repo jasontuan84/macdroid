@@ -106,6 +106,18 @@ MirrorView::MirrorView(MirrorSession *session, QWidget *parent)
     setAttribute(Qt::WA_OpaquePaintEvent, false);
     setMouseTracking(false);
     setMinimumSize(160, 240);
+    m_toastTimer.setSingleShot(true);
+    connect(&m_toastTimer, &QTimer::timeout, this, [this] {
+        m_toast.clear();
+        update();
+    });
+}
+
+void MirrorView::showToast(const QString &text, int ms)
+{
+    m_toast = text;
+    m_toastTimer.start(ms);
+    update();
 }
 
 void MirrorView::setFrame(const QImage &frame)
@@ -153,6 +165,21 @@ void MirrorView::paintEvent(QPaintEvent *)
         p.setClipPath(path);
         p.drawImage(r, m_frame);
         p.restore();
+    }
+
+    if (!m_toast.isEmpty()) {
+        QFont f = font();
+        f.setPointSizeF(f.pointSizeF() + 1);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        const QFontMetricsF fm(f);
+        const qreal maxW = r.width() - 32;
+        const QString text = fm.elidedText(m_toast, Qt::ElideRight, maxW - 32);
+        const qreal w = fm.horizontalAdvance(text) + 32;
+        const QRectF bubble(r.center().x() - w / 2, r.top() + 44, w, 34);
+        Glass::paintCapsule(p, bubble, this);
+        p.setPen(Glass::ink(this));
+        p.drawText(bubble, Qt::AlignCenter, text);
     }
 
     // Text being composed by an input method (e.g. Vietnamese Telex).

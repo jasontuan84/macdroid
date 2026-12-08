@@ -64,7 +64,8 @@ MacDroid is a native-looking macOS app that talks to Android phones over USB usi
 - See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
 - Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
 - Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
-- Side buttons for Back, Home, Recent Apps, volume, power, notifications, rotate and screenshot.
+- Buttons below the screen for Back, Home, Recent Apps, volume, power, notifications, rotate and screenshot.
+- **Unlock Phone** (lock button): Android hides the PIN pad from any mirror, so MacDroid wakes the phone, opens the lock screen and types your PIN for you. Optionally remember the PIN per phone in the macOS Keychain for one-click unlock; ⌥-click the button to enter a different PIN or forget the saved one.
 - Needs **USB debugging** on the phone and `adb` on the Mac (see [Requirements](#requirements)). Nothing is installed on the phone: MacDroid copies a small service (scrcpy-server) to `/data/local/tmp` and runs it only while the mirror window is open.
 
 ### Settings
@@ -225,7 +226,7 @@ Android shows no storage over MTP while the phone is locked. Unlock it; MacDroid
 <details>
 <summary><b>Screen Mirror asks to turn on USB debugging</b></summary>
 
-Screen Mirror uses ADB, not MTP. On the phone, open *Settings › About phone* and tap *Build number* seven times, then turn on *USB debugging* in *Settings › System › Developer options*. When the phone asks *Allow USB debugging?*, tap **Allow** (select *Always allow from this computer*). Some phones need an extra switch: on Xiaomi, also turn on *USB debugging (Security settings)* so the mouse and keyboard work. Apps that block screenshots (banking, DRM video) show a black screen in the mirror.
+Screen Mirror uses ADB, not MTP. On the phone, open *Settings › About phone* and tap *Build number* seven times, then turn on *USB debugging* in *Settings › System › Developer options*. When the phone asks *Allow USB debugging?*, tap **Allow** (select *Always allow from this computer*). Some phones need an extra switch: on Xiaomi, also turn on *USB debugging (Security settings)* so the mouse and keyboard work. Apps that block screenshots (banking, DRM video) show a black screen in the mirror. The lock screen PIN pad is hidden the same way since Android 12: use the **Unlock Phone** button, or type the PIN on the Mac keyboard and press Return.
 </details>
 
 <details>
@@ -270,7 +271,7 @@ The UI is available in **English** (default) and **Vietnamese**. Translations li
 | [libusb](https://libusb.info) | 1.0.30 | LGPL 2.1 or later | USB access used by libmtp |
 | [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.0.1 | Apache 2.0 | Screen Mirror: runs on the phone, streams the screen and injects input |
 | [adb](https://developer.android.com/tools/adb) (not bundled) | any recent | Apache 2.0 (Android Platform Tools) | Screen Mirror: talks to the phone over USB debugging |
-| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement, VideoToolbox, CoreMedia, CoreVideo |
+| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement, Security, VideoToolbox, CoreMedia, CoreVideo |
 
 Build tools: CMake, Ninja, pkg-config, Xcode (Clang, Swift, `iconutil`, `SetFile`) and Qt's `macdeployqt`.
 

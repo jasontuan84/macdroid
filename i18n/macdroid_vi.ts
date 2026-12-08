@@ -488,6 +488,10 @@
         <translation>Nguồn</translation>
     </message>
     <message>
+        <source>Unlock Phone (⌥-click to enter a different PIN)</source>
+        <translation>Mở khóa điện thoại (⌥-bấm để nhập mã PIN khác)</translation>
+    </message>
+    <message>
         <source>Notifications</source>
         <translation>Thông báo</translation>
     </message>
@@ -570,6 +574,70 @@
     <message>
         <source>Connect the phone again and click Try Again.</source>
         <translation>Kết nối lại điện thoại và bấm Thử lại.</translation>
+    </message>
+    <message>
+        <source>the phone</source>
+        <translation>điện thoại</translation>
+    </message>
+    <message>
+        <source>Unlock Phone</source>
+        <translation>Mở khóa điện thoại</translation>
+    </message>
+    <message>
+        <source>Unlock %1</source>
+        <translation>Mở khóa %1</translation>
+    </message>
+    <message>
+        <source>Enter the PIN or password of the phone. MacDroid wakes the phone, opens the lock screen and types it for you. Android hides the PIN pad from the mirror, so you will not see it on the Mac.</source>
+        <translation>Nhập mã PIN hoặc mật khẩu của điện thoại. MacDroid sẽ bật màn hình, mở màn hình khóa và nhập giúp bạn. Android ẩn bàn phím PIN khỏi màn hình phản chiếu nên bạn sẽ không thấy nó trên Mac.</translation>
+    </message>
+    <message>
+        <source>PIN or password</source>
+        <translation>Mã PIN hoặc mật khẩu</translation>
+    </message>
+    <message>
+        <source>Remember in my Keychain for this phone</source>
+        <translation>Ghi nhớ trong Keychain cho điện thoại này</translation>
+    </message>
+    <message>
+        <source>Next time, one click on the lock button unlocks the phone.</source>
+        <translation>Lần sau, chỉ cần bấm một lần vào nút khóa để mở khóa điện thoại.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Mở khóa</translation>
+    </message>
+    <message>
+        <source>Forget Saved PIN</source>
+        <translation>Quên mã PIN đã lưu</translation>
+    </message>
+    <message>
+        <source>Saved PIN removed</source>
+        <translation>Đã xóa mã PIN đã lưu</translation>
+    </message>
+    <message>
+        <source>Unlocking…</source>
+        <translation>Đang mở khóa…</translation>
+    </message>
+    <message>
+        <source>The phone is already unlocked</source>
+        <translation>Điện thoại đã được mở khóa</translation>
+    </message>
+    <message>
+        <source>Phone unlocked</source>
+        <translation>Đã mở khóa điện thoại</translation>
+    </message>
+    <message>
+        <source>PIN entered on the phone</source>
+        <translation>Đã nhập mã PIN trên điện thoại</translation>
+    </message>
+    <message>
+        <source>The saved PIN did not unlock the phone. Enter it again.</source>
+        <translation>Mã PIN đã lưu không mở được điện thoại. Hãy nhập lại.</translation>
+    </message>
+    <message>
+        <source>The phone is still locked. Check the PIN and try again.</source>
+        <translation>Điện thoại vẫn đang khóa. Hãy kiểm tra mã PIN và thử lại.</translation>
     </message>
 </context>
 <context>

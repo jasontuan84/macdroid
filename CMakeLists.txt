@@ -98,6 +98,7 @@ target_link_libraries(MacDroid PRIVATE
     "-framework QuickLookThumbnailing"
     "-framework UserNotifications"
     "-framework ServiceManagement"
+    "-framework Security"
     "-framework VideoToolbox"
     "-framework CoreMedia"
     "-framework CoreVideo"
