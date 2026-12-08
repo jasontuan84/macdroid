@@ -848,7 +848,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Open MacDroid</source>
+        <source>Phone Browser</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

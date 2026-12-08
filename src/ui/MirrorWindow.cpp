@@ -11,7 +11,6 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QPainter>
 #include <QPushButton>
 #include <QScreen>
 #include <QStackedWidget>
@@ -30,33 +29,8 @@ enum : int {
     AKEYCODE_APP_SWITCH = 187, // recent apps
 };
 
-constexpr int kSideWidth = 56;
+constexpr int kBarHeight = 34 + 8 + 12; // button + capsule padding + bottom margin
 constexpr int kViewMargin = 12;   // MirrorView draws the screen 12 px inside its rect
-
-// Vertical glass capsule holding the phone buttons.
-class SideColumn : public QWidget
-{
-public:
-    explicit SideColumn(QWidget *parent)
-        : QWidget(parent)
-    {
-        auto *v = new QVBoxLayout(this);
-        v->setContentsMargins(4, 8, 4, 8);
-        v->setSpacing(2);
-    }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        const qreal radius = r.width() / 2;
-        p.setBrush(Glass::fill(this));
-        p.setPen(QPen(Glass::border(this), 0.5));
-        p.drawRoundedRect(r, radius, radius);
-    }
-};
 
 } // namespace
 
@@ -68,18 +42,20 @@ MirrorWindow::MirrorWindow(QWidget *parent)
     setAttribute(Qt::WA_DeleteOnClose, false);
     resize(460, 860);
 
-    auto *h = new QHBoxLayout(this);
-    h->setContentsMargins(0, 0, 12, 0);
-    h->setSpacing(0);
+    auto *v = new QVBoxLayout(this);
+    v->setContentsMargins(0, 0, 0, 12);
+    v->setSpacing(0);
 
     m_stack = new QStackedWidget(this);
     m_view = new MirrorView(m_session, m_stack);
     m_stack->addWidget(m_view);
     m_stack->addWidget(buildStatusPage());
-    h->addWidget(m_stack, 1);
+    v->addWidget(m_stack, 1);
 
+    // Phone buttons float in a glass capsule centred below the screen.
     m_side = buildSideBar();
-    h->addWidget(m_side, 0, Qt::AlignVCenter);
+    v->addWidget(m_side, 0, Qt::AlignHCenter);
+    setMinimumWidth(m_side->sizeHint().width() + 2 * kViewMargin);
 
     connect(m_session, &MirrorSession::stateChanged, this, &MirrorWindow::onStateChanged);
     connect(m_session, &MirrorSession::frameReady, m_view, &MirrorView::setFrame);
@@ -104,9 +80,8 @@ MirrorWindow::~MirrorWindow() = default;
 
 QWidget *MirrorWindow::buildSideBar()
 {
-    auto *col = new SideColumn(this);
-    col->setFixedWidth(kSideWidth - 12);
-    auto *v = static_cast<QVBoxLayout *>(col->layout());
+    auto *col = new Glass::Group(this, 4);
+    auto *v = static_cast<QHBoxLayout *>(col->layout());
 
     struct Spec {
         const char *symbol;
@@ -145,7 +120,7 @@ QWidget *MirrorWindow::buildSideBar()
                 if (m_session->canControl())
                     action();
             });
-            v->addWidget(b, 0, Qt::AlignHCenter);
+            v->addWidget(b, 0, Qt::AlignVCenter);
         }
     }
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
@@ -156,7 +131,7 @@ QWidget *MirrorWindow::buildStatusPage()
 {
     auto *page = new QWidget(this);
     auto *v = new QVBoxLayout(page);
-    v->setContentsMargins(24, 24, 12, 24);
+    v->setContentsMargins(24, 24, 24, 12);
     v->addStretch(1);
     m_stIcon = new QLabel(page);
     m_stIcon->setAlignment(Qt::AlignCenter);
@@ -333,14 +308,16 @@ void MirrorWindow::fitToVideo(QSize size)
     QScreen *scr = screen() ? screen() : QGuiApplication::primaryScreen();
     const QRect avail = scr->availableGeometry();
     const qreal aspect = qreal(size.width()) / size.height();
-    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin;
+    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin - kBarHeight;
     qreal viewW = viewH * aspect;
-    const qreal maxW = avail.width() * 0.8 - kSideWidth - 2 * kViewMargin;
+    const qreal maxW = avail.width() * 0.8 - 2 * kViewMargin;
     if (viewW > maxW) {
         viewW = maxW;
         viewH = viewW / aspect;
     }
-    const QSize win(qRound(viewW) + 2 * kViewMargin + kSideWidth, qRound(viewH) + 2 * kViewMargin);
+    // The button bar may be wider than a narrow portrait screen: never narrower than it.
+    const QSize win(qMax(qRound(viewW) + 2 * kViewMargin, minimumWidth()),
+                    qRound(viewH) + 2 * kViewMargin + kBarHeight);
     const QPoint center = isVisible() ? geometry().center() : avail.center();
     QRect g(QPoint(0, 0), win);
     g.moveCenter(center);

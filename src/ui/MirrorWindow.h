@@ -10,7 +10,7 @@ class QPushButton;
 class QStackedWidget;
 namespace Glass { class Button; }
 
-// Screen Mirror window: the live phone screen plus a column of phone buttons
+// Screen Mirror window: the live phone screen plus a bar of phone buttons
 // (Back, Home, Recents, volume, power, rotate, ...). Mirroring runs while the
 // window is visible and stops when it is closed.
 class MirrorWindow : public QWidget

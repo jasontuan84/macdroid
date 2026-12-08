@@ -185,7 +185,7 @@ Debug builds accept a few extra command-line options:
 
 1. **Unlock the phone** and connect it to the Mac with a USB data cable.
 2. On the phone, open the USB notification and choose **File transfer** (sometimes called *MTP* or *Transfer files*).
-3. The MacDroid menu bar icon turns green. Click it and choose **Open MacDroid**, or enable *Open automatically when a phone connects* in Settings.
+3. The MacDroid menu bar icon turns green. Click it and choose **Phone Browser**, or enable *Open automatically when a phone connects* in Settings.
 4. Browse, open, copy and drag files as you would in Finder.
 5. Click **Eject** in the sidebar or the menu before you unplug the phone.
 

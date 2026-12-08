@@ -837,8 +837,8 @@
         <translation>Kết nối điện thoại bằng cáp USB</translation>
     </message>
     <message>
-        <source>Open MacDroid</source>
-        <translation>Mở MacDroid</translation>
+        <source>Phone Browser</source>
+        <translation>Trình duyệt điện thoại</translation>
     </message>
     <message>
         <source>Android Phone</source>

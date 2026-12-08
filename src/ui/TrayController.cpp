@@ -135,7 +135,7 @@ void TrayController::rebuild()
         QAction *hint = m_menu->addAction(tr("Connect a phone with a USB cable"));
         hint->setEnabled(false);
         m_menu->addSeparator();
-        connect(m_menu->addAction(tr("Open MacDroid")), &QAction::triggered, this, &TrayController::openBrowserRequested);
+        connect(m_menu->addAction(tr("Phone Browser")), &QAction::triggered, this, &TrayController::openBrowserRequested);
         break;
     }
     case Mode::Attention: {
@@ -155,7 +155,7 @@ void TrayController::rebuild()
             connect(m_menu->addAction(tr("Release Phone from Image Capture")), &QAction::triggered, this, &TrayController::releaseRequested);
         else
             connect(m_menu->addAction(tr("Try Again")), &QAction::triggered, this, &TrayController::retryRequested);
-        connect(m_menu->addAction(tr("Open MacDroid")), &QAction::triggered, this, &TrayController::openBrowserRequested);
+        connect(m_menu->addAction(tr("Phone Browser")), &QAction::triggered, this, &TrayController::openBrowserRequested);
         break;
     }
     case Mode::Connected: {
@@ -173,7 +173,7 @@ void TrayController::rebuild()
             a->setEnabled(false);
         }
         m_menu->addSeparator();
-        QAction *open = m_menu->addAction(tr("Open MacDroid"));
+        QAction *open = m_menu->addAction(tr("Phone Browser"));
         open->setShortcut(QKeySequence(QStringLiteral("Ctrl+O")));
         connect(open, &QAction::triggered, this, &TrayController::openBrowserRequested);
 
