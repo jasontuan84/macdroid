@@ -40,7 +40,6 @@ signals:
 protected:
     void closeEvent(QCloseEvent *e) override;
     void hideEvent(QHideEvent *e) override;
-    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     QWidget *buildSideBar();
@@ -51,7 +50,6 @@ private:
     void showStatus(const QString &symbol, const QString &title, const QString &body, bool retry);
     void pressKey(int keycode);
     void fitToVideo(QSize size);
-    void updateBarWidth();
     void unlockClicked();
     void askAndUnlock(const QString &error);
     void runUnlock(const QString &secret, bool usedSaved);

@@ -48,7 +48,7 @@ void paintCapsule(QPainter &p, const QRectF &r, const QWidget *w, bool pressed)
 {
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
-    const qreal radius = r.height() / 2.0;
+    const qreal radius = qMin(r.width(), r.height()) / 2.0;  // a column is a capsule too
     // Soft drop shadow
     if (!isDark(w)) {
         for (int i = 1; i <= 3; ++i) {
@@ -72,10 +72,10 @@ void paintCapsule(QPainter &p, const QRectF &r, const QWidget *w, bool pressed)
 
 // ------------------------------------------------------------------ Group
 
-Group::Group(QWidget *parent, int padding)
+Group::Group(QWidget *parent, int padding, Qt::Orientation orientation)
     : QWidget(parent)
 {
-    auto *l = new QHBoxLayout(this);
+    auto *l = new QBoxLayout(orientation == Qt::Horizontal ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom, this);
     l->setContentsMargins(padding, padding, padding, padding);
     l->setSpacing(0);
     setAttribute(Qt::WA_TranslucentBackground);

@@ -15,12 +15,12 @@ QColor ink(const QWidget *w, bool enabled = true);
 QColor secondaryInk(const QWidget *w);
 void paintCapsule(QPainter &p, const QRectF &r, const QWidget *w, bool pressed = false);
 
-// Capsule container that lays out its children horizontally.
+// Capsule container that lays out its children in a row (or a column).
 class Group : public QWidget
 {
     Q_OBJECT
 public:
-    explicit Group(QWidget *parent = nullptr, int padding = 0);
+    explicit Group(QWidget *parent = nullptr, int padding = 0, Qt::Orientation orientation = Qt::Horizontal);
 protected:
     void paintEvent(QPaintEvent *) override;
 };

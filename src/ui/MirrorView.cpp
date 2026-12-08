@@ -148,7 +148,7 @@ QRectF MirrorView::screenRect() const
     QSizeF src = m_session->videoSize();
     if (src.isEmpty())
         src = m_frame.size();
-    // 12 px all round, so the button bar has room below the screen.
+    // 12 px all round, a margin between the screen and the window edges.
     const QRectF area = QRectF(rect()).adjusted(12, 12, -12, -12);
     if (src.isEmpty() || area.isEmpty())
         return area;

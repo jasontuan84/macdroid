@@ -44,7 +44,7 @@ enum : int {
     AKEYCODE_APP_SWITCH = 187, // recent apps
 };
 
-constexpr int kBarHeight = 34 + 8 + 12; // button + capsule padding + bottom margin
+constexpr int kBarWidth = 4 + 36 + 4 + 12; // capsule padding + button + right margin
 constexpr int kViewMargin = 12;   // MirrorView draws the screen 12 px inside its rect
 
 } // namespace
@@ -140,22 +140,22 @@ MirrorWindow::MirrorWindow(QWidget *parent)
     setAttribute(Qt::WA_DeleteOnClose, false);
     resize(460, 860);
 
-    auto *v = new QVBoxLayout(this);
-    // The bar sits flush against the phone screen and the window bottom.
-    v->setContentsMargins(0, 0, 0, 12);
-    v->setSpacing(0);
+    auto *h = new QHBoxLayout(this);
+    // The bar sits right of the phone screen, its top level with the
+    // screen's top (MirrorView draws the screen kViewMargin inside).
+    h->setContentsMargins(0, kViewMargin, 12, kViewMargin);
+    h->setSpacing(0);
 
     m_stack = new QStackedWidget(this);
     m_view = new MirrorView(m_session, m_stack);
     m_stack->addWidget(m_view);
     m_stack->addWidget(buildStatusPage());
-    v->addWidget(m_stack, 1);
+    h->addWidget(m_stack, 1);
 
-    // Phone buttons float in a glass capsule centred below the screen.
+    // Phone buttons float in a glass column at the top right, beside the screen.
     m_side = buildSideBar();
-    v->addWidget(m_side, 0, Qt::AlignHCenter);
-    setMinimumWidth(m_side->sizeHint().width() + 2 * kViewMargin);
-    m_view->installEventFilter(this);
+    h->addWidget(m_side, 0, Qt::AlignTop);
+    setMinimumHeight(m_side->sizeHint().height() + 2 * kViewMargin);
 
     connect(m_session, &MirrorSession::stateChanged, this, &MirrorWindow::onStateChanged);
     connect(m_session, &MirrorSession::frameReady, m_view, &MirrorView::setFrame);
@@ -207,8 +207,8 @@ MirrorWindow::~MirrorWindow() = default;
 
 QWidget *MirrorWindow::buildSideBar()
 {
-    auto *col = new Glass::Group(this, 4);
-    auto *v = static_cast<QHBoxLayout *>(col->layout());
+    auto *col = new Glass::Group(this, 4, Qt::Vertical);
+    auto *v = static_cast<QBoxLayout *>(col->layout());
 
     struct Spec {
         const char *symbol;
@@ -237,17 +237,14 @@ QWidget *MirrorWindow::buildSideBar()
             {"folder", tr("Open Phone Browser"), [this] { emit browserRequested(); }},
         },
     };
-    // The bar is as wide as the phone screen (see updateBarWidth()): spread
-    // the buttons with stretches, a wider gap between groups.
-    v->setContentsMargins(10, 4, 10, 4);
+    // A compact column: buttons stacked tightly, a wider gap between groups.
+    v->setContentsMargins(4, 8, 4, 8);
     bool firstGroup = true;
     for (const auto &group : groups) {
         bool firstButton = true;
         for (const Spec &s : group) {
-            if (!firstButton || !firstGroup) {
-                v->addSpacing(firstButton ? 8 : 0);
-                v->addStretch(firstButton ? 2 : 1);
-            }
+            if (!firstButton || !firstGroup)
+                v->addSpacing(firstButton ? 10 : 2);
             firstButton = false;
             auto *b = new Glass::Button(QString::fromLatin1(s.symbol), s.name, col);
             if (qstrcmp(s.symbol, "record.circle") == 0)
@@ -264,13 +261,13 @@ QWidget *MirrorWindow::buildSideBar()
                 if (!needsPhone || m_session->canControl())
                     action();
             });
-            v->addWidget(b, 0, Qt::AlignVCenter);
+            v->addWidget(b, 0, Qt::AlignHCenter);
         }
         firstGroup = false;
     }
-    v->addStretch(1);
+    v->addSpacing(10);
     m_storage = new StorageRing(col);
-    v->addWidget(m_storage, 0, Qt::AlignVCenter);
+    v->addWidget(m_storage, 0, Qt::AlignHCenter);
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
     return col;
 }
@@ -681,20 +678,6 @@ void MirrorWindow::updateRecordButton()
     m_recordBtn->setAccessibleName(tip);
 }
 
-bool MirrorWindow::eventFilter(QObject *watched, QEvent *event)
-{
-    if (watched == m_view && event->type() == QEvent::Resize)
-        updateBarWidth();
-    return QWidget::eventFilter(watched, event);
-}
-
-void MirrorWindow::updateBarWidth()
-{
-    // Same width as the phone screen drawn above it, never narrower than the buttons.
-    const int screenW = qRound(m_view->screenRect().width());
-    m_side->setFixedWidth(qMax(m_side->minimumSizeHint().width(), screenW));
-}
-
 void MirrorWindow::onVideoSizeChanged(QSize size)
 {
     // Resize the window when mirroring starts and when the phone rotates.
@@ -703,7 +686,6 @@ void MirrorWindow::onVideoSizeChanged(QSize size)
     if (m_fittedFor.isEmpty() || landscape != wasLandscape)
         fitToVideo(size);
     m_fittedFor = size;
-    updateBarWidth();
     m_view->update();
 }
 
@@ -714,16 +696,16 @@ void MirrorWindow::fitToVideo(QSize size)
     QScreen *scr = screen() ? screen() : QGuiApplication::primaryScreen();
     const QRect avail = scr->availableGeometry();
     const qreal aspect = qreal(size.width()) / size.height();
-    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin - kBarHeight;
+    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin;
     qreal viewW = viewH * aspect;
-    const qreal maxW = avail.width() * 0.8 - 2 * kViewMargin;
+    const qreal maxW = avail.width() * 0.8 - 2 * kViewMargin - kBarWidth;
     if (viewW > maxW) {
         viewW = maxW;
         viewH = viewW / aspect;
     }
-    // The button bar may be wider than a narrow portrait screen: never narrower than it.
-    const QSize win(qMax(qRound(viewW) + 2 * kViewMargin, minimumWidth()),
-                    qRound(viewH) + 2 * kViewMargin + kBarHeight);
+    // The button column may be taller than a short landscape screen: never shorter than it.
+    const QSize win(qRound(viewW) + 2 * kViewMargin + kBarWidth,
+                    qMax(qRound(viewH) + 2 * kViewMargin, minimumHeight()));
     const QPoint center = isVisible() ? geometry().center() : avail.center();
     QRect g(QPoint(0, 0), win);
     g.moveCenter(center);
