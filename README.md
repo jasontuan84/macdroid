@@ -4,12 +4,12 @@
 
 # MacDroid
 
-**Browse and manage the files on your Android phone from your Mac, the way you use Finder.**
+**Browse the files on your Android phone the way you use Finder, and see and control its screen from your Mac.**
 
 [![macOS](https://img.shields.io/badge/macOS-26%20Tahoe%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![Qt](https://img.shields.io/badge/Qt-6.12-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](#tech-stack)
-[![Version](https://img.shields.io/badge/version-1.0.1-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-blue)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-orange)](#localisation)
 
 [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Dependencies](#dependencies)
@@ -18,24 +18,29 @@
 
 ---
 
-MacDroid is a native-looking macOS app that talks to Android phones over USB using **MTP** (Media Transfer Protocol). It lives in the menu bar, notices when a phone is plugged in, and opens a Finder-like browser with the macOS 26 *Liquid Glass* look: sidebar, list and icon views, thumbnails, drag and drop, copy and paste with Finder, and a transfers panel.
+MacDroid is a native-looking macOS app for Android phones connected over USB. It lives in the menu bar, notices when a phone is plugged in, and offers two windows:
+
+- **Phone Browser**: a Finder-like file browser over **MTP** (Media Transfer Protocol) with the macOS 26 *Liquid Glass* look: sidebar, list and icon views, thumbnails, drag and drop, copy and paste with Finder, and a transfers panel.
+- **Screen Mirror**: the live phone screen in a Mac window, controlled with the mouse and keyboard over **ADB** (USB debugging), with buttons for Back, Home, volume, power, unlock and more.
 
 <p align="center">
-  <img src="docs/images/Screenshot-1.png" width="840" alt="MacDroid showing the internal storage of an Android phone in icon view">
+  <img src="docs/images/macdroid-1.png" width="840" alt="Screen Mirror showing the home screen of an ASUS ROG Phone 6 next to the Phone Browser window showing photo thumbnails from the phone">
+  <br>
+  <sub>Screen Mirror (left) with the phone buttons below the screen, and Phone Browser (right) with thumbnails generated from the phone.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/Screenshot-2.png" width="840" alt="MacDroid icon view with photo thumbnails generated from the phone">
+  <img src="docs/images/macdroid-2.png" width="420" alt="MacDroid menu bar menu with the phone name, battery, free space, Phone Browser, Quick Open, Eject, Mirror Phone Screen, Settings, Quit and the app version">
   <br>
-  <sub>Icon view with thumbnails for photos, videos and PDFs, generated on demand and cached on disk.</sub>
+  <sub>The menu bar menu: phone status, Phone Browser, Quick Open, Mirror Phone Screen, and the app name, version and author.</sub>
 </p>
 
 ## Features
 
 ### Menu bar
 - Status icon that shows the phone state at a glance: no device, action needed on the phone, or connected. While files are being copied, the icon shows the progress.
-- Menu with the device name, battery level, free space per storage, Quick Open (Camera, Download, Screenshots, Documents), running transfers, Eject, Settings and Quit.
-- No Dock icon until the browser window is open. System notifications when a phone connects and when a background transfer finishes.
+- Menu with the device name, battery level, free space per storage, **Phone Browser** (⌘O), Quick Open (Camera, Download, Screenshots, Documents), running transfers, Eject, **Mirror Phone Screen…** (⇧⌘M), Settings and Quit. The app name, version and author are shown at the bottom.
+- No Dock icon until a MacDroid window is open. System notifications when a phone connects and when a background transfer finishes.
 
 ### Device handling
 - USB hot-plug detection through IOKit, without claiming the device.
@@ -43,9 +48,10 @@ MacDroid is a native-looking macOS app that talks to Android phones over USB usi
 - Detects when macOS Image Capture (`ptpcamerad`) holds the phone and offers **Release Phone** to hand the connection to MacDroid.
 - Recovers cleanly when a phone cannot be opened, instead of crashing inside libmtp/libusb.
 
-### Browser window
+### Phone Browser
+- Standard macOS window with a title bar showing the phone name, for example *ROG_Phone6 · Phone Browser*.
 - Floating glass sidebar with the device, its storages (free space and usage bar) and favourite folders: DCIM, Download, Pictures, Documents, Movies, Music.
-- Toolbar with back and forward, view mode, sort menu, New Folder, Copy to Mac, Delete, transfers indicator and search.
+- Toolbar with back and forward, view mode, sort menu, New Folder, Copy to Mac, Delete, Mirror Phone Screen, transfers indicator and search.
 - **List view** (Name, Date Modified, Size, Kind) and **icon view** with thumbnails for images, videos (with a play badge) and PDFs.
 - Folders first, natural name sorting, sort by name, date, size or kind.
 - Native macOS file icons and localised *Kind* descriptions, clickable path bar, item count and free space.
@@ -64,8 +70,8 @@ MacDroid is a native-looking macOS app that talks to Android phones over USB usi
 - See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
 - Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
 - Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
-- Buttons below the screen for Back, Home, Recent Apps, volume, power, notifications, rotate and screenshot.
-- **Unlock Phone** (lock button): Android hides the PIN pad from any mirror, so MacDroid wakes the phone, opens the lock screen and types your PIN for you. Optionally remember the PIN per phone in the macOS Keychain for one-click unlock; ⌥-click the button to enter a different PIN or forget the saved one.
+- The window follows the phone's aspect ratio and rotation. A glass button bar as wide as the phone screen sits right below it: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate and screenshot.
+- **Unlock Phone** (lock button): Android hides the PIN pad from any mirror, so MacDroid wakes the phone, opens the lock screen and types your PIN for you. It types only after checking that the lock screen is really showing, and confirms the result. Optionally remember the PIN per phone in the macOS Keychain for one-click unlock (phones on a USB cable only); ⌥-click the button to enter a different PIN or forget the saved one.
 - Needs **USB debugging** on the phone and `adb` on the Mac (see [Requirements](#requirements)). Nothing is installed on the phone: MacDroid copies a small service (scrcpy-server) to `/data/local/tmp` and runs it only while the mirror window is open.
 
 ### Settings
@@ -190,6 +196,24 @@ Debug builds accept a few extra command-line options:
 4. Browse, open, copy and drag files as you would in Finder.
 5. Click **Eject** in the sidebar or the menu before you unplug the phone.
 
+### Screen Mirror
+
+1. Turn on **USB debugging** on the phone once (see [Troubleshooting](#troubleshooting)) and install `adb` on the Mac: `brew install --cask android-platform-tools`.
+2. Choose **Mirror Phone Screen…** in the menu bar menu (⇧⌘M), or click the phone button in the Phone Browser toolbar.
+3. The first time, tap **Allow** in the *Allow USB debugging?* dialog on the phone. The window connects by itself as soon as the phone is ready.
+4. Control the phone with the mouse and keyboard. If the phone is locked, click the lock button in the bar to unlock it.
+5. Close the window to stop mirroring. The phone's settings are restored.
+
+| Mouse / keyboard in Screen Mirror | Action on the phone |
+|---|---|
+| Click / drag | Tap / swipe (hold to long press) |
+| ⌥ + drag | Pinch to zoom or rotate |
+| Scroll wheel, trackpad | Scroll |
+| Right-click / middle-click | Back / Home |
+| Typing, input methods (Telex, ...) | Text in the focused field |
+| ⌘C / ⌘X / ⌘V | Copy, cut, paste between Mac and phone |
+| ⌘A, ⌘Z and other ⌘ shortcuts | Ctrl + key on the phone |
+
 ### Keyboard shortcuts
 
 | Action | Shortcut |
@@ -255,8 +279,9 @@ See the note in [Install](#install): right-click the app, choose **Open**, or re
 ## Tech stack
 
 - **C++20** and **Qt 6 Widgets** for the UI, with custom *Liquid Glass* widgets.
-- **Objective-C++** (AppKit, IOKit, QuickLook Thumbnailing, UniformTypeIdentifiers, UserNotifications, ServiceManagement) for native integration: menu bar, file icons, thumbnails, file promises, notifications and Launch at Login.
+- **Objective-C++** (AppKit, IOKit, QuickLook Thumbnailing, UniformTypeIdentifiers, UserNotifications, ServiceManagement, VideoToolbox, Security) for native integration: menu bar, file icons, thumbnails, file promises, notifications and Launch at Login.
 - **libmtp** on a dedicated worker thread, so the UI never blocks on USB.
+- **Screen Mirror**: ADB with the scrcpy 5.0.1 protocol (Qt Network), hardware H.264 decoding with **VideoToolbox**, unlock secrets in the macOS **Keychain** (Security framework).
 
 ## Localisation
 

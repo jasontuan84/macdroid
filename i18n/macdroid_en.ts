@@ -987,5 +987,13 @@
         <source>Quit MacDroid</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <source>%1 · Version %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

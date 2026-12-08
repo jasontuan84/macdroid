@@ -976,5 +976,13 @@
         <source>Quit MacDroid</source>
         <translation>Thoát MacDroid</translation>
     </message>
+    <message>
+        <source>%1 · Version %2</source>
+        <translation>%1 · Phiên bản %2</translation>
+    </message>
+    <message>
+        <source>Author: %1</source>
+        <translation>Tác giả: %1</translation>
+    </message>
 </context>
 </TS>

@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Email: jasontuan.dev@gmail.com
 - Website: https://tuanquynh.com
 
-## [Unreleased]
+## [1.1.0] - 2026-12-08
 
 ### Added
 
@@ -21,13 +21,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
     scroll, right-click for Back, middle-click for Home.
   - Keyboard typing, including macOS input methods such as Vietnamese Telex.
     ⌘C / ⌘X / ⌘V copy, cut and paste between the Mac and the phone.
-  - Buttons for Back, Home, Recent Apps, volume, power, notifications, rotate
-    and screenshot, in a bar centred below the screen.
+  - Buttons for Back, Home, Recent Apps, volume, power, unlock, notifications,
+    rotate and screenshot, in a glass bar right below the screen and as wide
+    as it.
   - **Unlock Phone** button: wakes the phone, opens the PIN pad and types the
     PIN or password, then checks that the phone is unlocked. Android hides the
     PIN pad from the mirror (secure window), but input still reaches it. The
     PIN can be remembered per phone in the macOS Keychain for one-click unlock
     (⌥-click to enter a different one); it is never written to settings or logs.
+    The PIN is typed only after a fresh check shows a lock screen that is awake
+    and not covered by another window, and a saved PIN is only used for the
+    same phone (serial and model) on a USB cable.
   - Step-by-step help when USB debugging is off or not yet allowed; the window
     connects as soon as the phone is ready.
   - Uses ADB and the unmodified scrcpy-server 5.0.1 (Apache 2.0, in
@@ -36,7 +40,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- The menu bar item *Open MacDroid* is now *Phone Browser*.
+- The menu bar item *Open MacDroid* is now *Phone Browser*, and the menu ends
+  with the app name, version and author.
+- The Phone Browser window has a standard macOS title bar
+  ("<phone> · Phone Browser"), like the Screen Mirror window.
+- README screenshots show Screen Mirror next to Phone Browser, and the menu
+  bar menu.
+
+### Notes
+
+- Screen Mirror needs USB debugging on the phone and `adb` on the Mac
+  (`brew install --cask android-platform-tools`); `adb` is not bundled.
 
 ## [1.0.2] - 2026-11-25
 

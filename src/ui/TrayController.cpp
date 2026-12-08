@@ -7,6 +7,7 @@
 #include "ui/TransfersPopup.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QActionGroup>
 #include <QLocale>
 #include <QMenu>
@@ -214,4 +215,12 @@ void TrayController::rebuild()
     quit->setShortcut(QKeySequence::Quit);
     quit->setMenuRole(QAction::NoRole);
     connect(quit, &QAction::triggered, this, &TrayController::quitRequested);
+
+    // About footer: app name, version and author (informational, disabled).
+    m_menu->addSeparator();
+    QAction *about = m_menu->addAction(tr("%1 · Version %2").arg(QApplication::applicationName(),
+                                                                 QApplication::applicationVersion()));
+    about->setEnabled(false);
+    QAction *author = m_menu->addAction(tr("Author: %1").arg(QStringLiteral(PROJECT_AUTHOR_STRING)));
+    author->setEnabled(false);
 }
