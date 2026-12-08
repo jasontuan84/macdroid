@@ -516,8 +516,8 @@
         <translation>Xoay</translation>
     </message>
     <message>
-        <source>Take Screenshot on the Phone</source>
-        <translation>Chụp màn hình trên điện thoại</translation>
+        <source>Take Screenshot (saved on the phone and the Desktop)</source>
+        <translation>Chụp màn hình (lưu trên điện thoại và Desktop)</translation>
     </message>
     <message>
         <source>Record Screen (⇧⌘R)</source>
@@ -664,6 +664,14 @@
         <translation>Điện thoại vẫn đang khóa. Hãy kiểm tra mã PIN và thử lại.</translation>
     </message>
     <message>
+        <source>Screenshot saved on the phone and the Desktop</source>
+        <translation>Đã lưu ảnh chụp màn hình trên điện thoại và Desktop</translation>
+    </message>
+    <message>
+        <source>Could not save the screenshot on the Desktop</source>
+        <translation>Không lưu được ảnh chụp màn hình vào Desktop</translation>
+    </message>
+    <message>
         <source>Could not start recording: %1</source>
         <translation>Không thể bắt đầu ghi: %1</translation>
     </message>
@@ -672,12 +680,12 @@
         <translation>Đã lưu bản ghi màn hình</translation>
     </message>
     <message>
-        <source>%1 in Movies › MacDroid</source>
-        <translation>%1 trong Phim › MacDroid</translation>
+        <source>%1 on the Desktop</source>
+        <translation>%1 trên Desktop</translation>
     </message>
     <message>
-        <source>Saved to Movies › MacDroid</source>
-        <translation>Đã lưu vào Phim › MacDroid</translation>
+        <source>Saved to the Desktop</source>
+        <translation>Đã lưu vào Desktop</translation>
     </message>
     <message>
         <source>Could not save the recording: %1</source>

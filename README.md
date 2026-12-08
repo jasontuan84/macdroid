@@ -9,7 +9,7 @@
 [![macOS](https://img.shields.io/badge/macOS-26%20Tahoe%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![Qt](https://img.shields.io/badge/Qt-6.12-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](#tech-stack)
-[![Version](https://img.shields.io/badge/version-1.1.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-orange)](#localisation)
 
 [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Dependencies](#dependencies)
@@ -70,8 +70,10 @@ MacDroid is a native-looking macOS app for Android phones connected over USB. It
 - See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
 - Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
 - Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
-- The window follows the phone's aspect ratio and rotation. A glass button bar as wide as the phone screen sits right below it: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate, screenshot and record.
-- **Record Screen** (record button or ⇧⌘R): saves the phone screen as an MP4 video in `~/Movies/MacDroid`, encoded by the Mac's hardware encoder. A red badge shows the recording time. If the phone rotates, the video keeps one size with black bars. Phone audio is recorded too.
+- The window follows the phone's aspect ratio and rotation. A glass button bar as wide as the phone screen sits below it: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate, screenshot, record and **Phone Browser** (works even while the mirror is not connected).
+- **Storage ring** at the end of the bar: a donut chart of the phone's used internal storage with the used percentage inside. Its color follows the free space left: green, orange below 25% free, red below 10% free. Hover it for used, total and free size.
+- **Screenshot**: the phone saves its own screenshot, and a PNG at the phone's resolution is saved on the Mac Desktop at the same time.
+- **Record Screen** (record button or ⇧⌘R): saves the phone screen as an MP4 video on the Desktop, encoded by the Mac's hardware encoder. A red badge shows the recording time. If the phone rotates, the video keeps one size with black bars. Phone audio is recorded too.
 - **Phone audio** (Android 11 or newer): sound from the phone plays on the Mac's speakers. While mirroring, the phone's own speaker is silent; it comes back when you close the mirror.
 - **Unlock Phone** (lock button): Android hides the PIN pad from any mirror, so MacDroid wakes the phone, opens the lock screen and types your PIN for you. It types only after checking that the lock screen is really showing, and confirms the result. Optionally remember the PIN per phone in the macOS Keychain for one-click unlock (phones on a USB cable only); ⌥-click the button to enter a different PIN or forget the saved one.
 - Needs **USB debugging** on the phone and `adb` on the Mac (see [Requirements](#requirements)). Nothing is installed on the phone: MacDroid copies a small service (scrcpy-server) to `/data/local/tmp` and runs it only while the mirror window is open.

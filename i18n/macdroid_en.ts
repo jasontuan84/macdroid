@@ -520,7 +520,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Take Screenshot on the Phone</source>
+        <source>Take Screenshot (saved on the phone and the Desktop)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -668,6 +668,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Screenshot saved on the phone and the Desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the screenshot on the Desktop</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Could not start recording: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -676,11 +684,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>%1 in Movies › MacDroid</source>
+        <source>%1 on the Desktop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Saved to Movies › MacDroid</source>
+        <source>Saved to the Desktop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

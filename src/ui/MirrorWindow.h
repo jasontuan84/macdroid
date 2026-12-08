@@ -55,6 +55,8 @@ private:
     void unlockClicked();
     void askAndUnlock(const QString &error);
     void runUnlock(const QString &secret, bool usedSaved);
+    void takeScreenshot();
+    QString desktopFile(const QString &kind, const QString &extension) const;
     void toggleRecording();
     void startRecording();
     void stopRecording();

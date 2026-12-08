@@ -10,16 +10,20 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-08
+
 ### Added
 
 - **Record Screen** in Screen Mirror: the record button in the bar (or ⇧⌘R)
-  records the phone screen to an H.264 MP4 in `~/Movies/MacDroid`, named
+  records the phone screen to an H.264 MP4 on the Desktop, named
   after the phone and the time. A red badge shows the elapsed time; a
   notification confirms the saved file. Encoding uses the Mac's hardware
   encoder (AVFoundation); if the phone rotates, the video keeps its size and
   fits the rotated screen with black bars, so one recording is one file.
   Recording stops and keeps the file when the phone disconnects or the window
   closes. Phone audio is recorded too, as AAC in the same file.
+- **Screenshot** in Screen Mirror now also saves a PNG of the phone screen
+  on the Mac Desktop, besides the copy the phone keeps.
 - **Phone audio** in Screen Mirror (Android 11 or newer): what the phone plays
   comes out of the Mac's speakers, with low latency (raw PCM over USB,
   AVAudioEngine). While mirroring, the phone's own speaker is silent; it
@@ -33,6 +37,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
   follows the free space left: green, orange below 25% free, red below 10%
   free. The tooltip gives used, total and free size; it refreshes every 30
   seconds.
+
+### Changed
+
+- The Screen Mirror button bar has 12 px of space above and below it again.
+- Without a mirror connection only the phone controls in the bar are
+  disabled; the Phone Browser button stays usable.
+
+### Developer
+
+- `--snapshot` waits `SNAP_MS` milliseconds before rendering when that
+  environment variable is set (default 2500), so a live mirror can be
+  captured.
 
 ## [1.1.0] - 2026-12-08
 

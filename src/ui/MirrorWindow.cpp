@@ -230,7 +230,7 @@ QWidget *MirrorWindow::buildSideBar()
         {
             {"bell", tr("Notifications"), [this] { m_session->expandNotificationPanel(); }},
             {"rotate.right", tr("Rotate"), [this] { m_session->rotateDevice(); }},
-            {"camera.viewfinder", tr("Take Screenshot on the Phone"), [this] { pressKey(AKEYCODE_SYSRQ); }},
+            {"camera.viewfinder", tr("Take Screenshot (saved on the phone and the Desktop)"), [this] { takeScreenshot(); }},
             {"record.circle", tr("Record Screen (⇧⌘R)"), [this] { toggleRecording(); }},
         },
         {
@@ -598,19 +598,44 @@ void MirrorWindow::toggleRecording()
         startRecording();
 }
 
+// A new file on the Desktop: "<phone> <kind> yyyy-MM-dd HH.mm.ss.<ext>",
+// with " 2", " 3"... if that name is taken.
+QString MirrorWindow::desktopFile(const QString &kind, const QString &extension) const
+{
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+    if (dir.isEmpty())
+        dir = QDir::homePath() + QStringLiteral("/Desktop");
+    QDir().mkpath(dir);
+    QString name = m_session->deviceName().isEmpty() ? QStringLiteral("Android") : m_session->deviceName();
+    name.replace(QLatin1Char('/'), QLatin1Char('-')).replace(QLatin1Char(':'), QLatin1Char('-'));
+    const QString base = QStringLiteral("%1/%2 %3 %4")
+        .arg(dir, name, kind, QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
+    QString file = base + u'.' + extension;
+    for (int i = 2; QFileInfo::exists(file); ++i)
+        file = QStringLiteral("%1 %2.%3").arg(base).arg(i).arg(extension);
+    return file;
+}
+
+void MirrorWindow::takeScreenshot()
+{
+    // The phone saves its own screenshot (Pictures/Screenshots)...
+    pressKey(AKEYCODE_SYSRQ);
+    // ...and the Mac keeps the frame on screen, at the phone's resolution.
+    const QImage frame = m_view->currentFrame();
+    if (frame.isNull())
+        return;
+    const QString file = desktopFile(QStringLiteral("Screenshot"), QStringLiteral("png"));
+    if (frame.save(file, "PNG"))
+        m_view->showToast(tr("Screenshot saved on the phone and the Desktop"), 3000);
+    else
+        m_view->showToast(tr("Could not save the screenshot on the Desktop"), 4000);
+}
+
 void MirrorWindow::startRecording()
 {
     if (!m_session->canControl() || m_session->videoSize().isEmpty())
         return;
-    QString dir = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
-    if (dir.isEmpty())
-        dir = QDir::homePath() + QStringLiteral("/Movies");
-    dir += QStringLiteral("/MacDroid");
-    QDir().mkpath(dir);
-    QString name = m_session->deviceName().isEmpty() ? QStringLiteral("Android") : m_session->deviceName();
-    name.replace(QLatin1Char('/'), QLatin1Char('-')).replace(QLatin1Char(':'), QLatin1Char('-'));
-    const QString file = QStringLiteral("%1/%2 %3.mp4")
-        .arg(dir, name, QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
+    const QString file = desktopFile(QStringLiteral("Recording"), QStringLiteral("mp4"));
 
     QString error;
     if (!m_recorder->start(file, m_session->videoSize(), m_session->audioAvailable(), &error)) {
@@ -634,11 +659,11 @@ void MirrorWindow::stopRecording()
     m_recorder->stop([self](bool ok, const QString &path, const QString &error) {
         const QString fileName = QFileInfo(path).fileName();
         if (ok)
-            MacPlatform::postNotification(tr("Screen recording saved"), tr("%1 in Movies › MacDroid").arg(fileName));
+            MacPlatform::postNotification(tr("Screen recording saved"), tr("%1 on the Desktop").arg(fileName));
         if (!self)
             return;
         if (ok)
-            self->m_view->showToast(tr("Saved to Movies › MacDroid"), 3500);
+            self->m_view->showToast(tr("Saved to the Desktop"), 3500);
         else if (!error.isEmpty())
             self->m_view->showToast(tr("Could not save the recording: %1").arg(error), 5000);
     });
