@@ -55,6 +55,8 @@ set(SOURCES
     src/ui/MirrorWindow.h          src/ui/MirrorWindow.cpp
     src/platform/MacPlatform.h     src/platform/MacPlatform.mm
     src/platform/H264Decoder.h     src/platform/H264Decoder.mm
+    src/platform/ScreenRecorder.h  src/platform/ScreenRecorder.mm
+    src/platform/AudioPlayer.h     src/platform/AudioPlayer.mm
 )
 
 # App icon: generated from docs/app-icon.png at build time.
@@ -101,11 +103,12 @@ target_link_libraries(MacDroid PRIVATE
     "-framework ServiceManagement"
     "-framework Security"
     "-framework VideoToolbox"
+    "-framework AVFoundation"
     "-framework CoreMedia"
     "-framework CoreVideo"
 )
 
-set_source_files_properties(src/platform/MacPlatform.mm src/platform/H264Decoder.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+set_source_files_properties(src/platform/MacPlatform.mm src/platform/H264Decoder.mm src/platform/ScreenRecorder.mm src/platform/AudioPlayer.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 
 set_target_properties(MacDroid PROPERTIES
     BUILD_RPATH "@executable_path/../Frameworks"

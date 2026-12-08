@@ -2,7 +2,9 @@
 
 #include "app/Theme.h"
 #include "core/MirrorSession.h"
+#include "platform/AudioPlayer.h"
 #include "platform/MacPlatform.h"
+#include "platform/ScreenRecorder.h"
 #include "ui/GlassWidgets.h"
 #include "ui/Icons.h"
 #include "ui/MirrorView.h"
@@ -10,7 +12,12 @@
 #include <QClipboard>
 #include <QCheckBox>
 #include <QCloseEvent>
+#include <QDateTime>
 #include <QDialog>
+#include <QDir>
+#include <QFileInfo>
+#include <QShortcut>
+#include <QStandardPaths>
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QGuiApplication>
@@ -21,6 +28,8 @@
 #include <QScreen>
 #include <QStackedWidget>
 #include <QVBoxLayout>
+#include <QPainter>
+#include <QLocale>
 
 namespace {
 
@@ -35,14 +44,97 @@ enum : int {
     AKEYCODE_APP_SWITCH = 187, // recent apps
 };
 
-constexpr int kBarHeight = 34 + 8;      // button + capsule padding
-constexpr int kViewMargin = 12;   // MirrorView insets the screen 12 px (top, left, right; not bottom)
+constexpr int kBarHeight = 34 + 8 + 12; // button + capsule padding + bottom margin
+constexpr int kViewMargin = 12;   // MirrorView draws the screen 12 px inside its rect
 
 } // namespace
+
+// Donut chart of the phone's storage in the button bar: the ring shows the
+// used part, with the used percentage in the middle. Its color follows the
+// free space left: green, orange below 25% free, red below 10% free.
+class StorageRing : public QWidget
+{
+public:
+    explicit StorageRing(QWidget *parent)
+        : QWidget(parent)
+    {
+        setFixedSize(36, 34);
+        clear();
+    }
+
+    void setStorage(qint64 total, qint64 free)
+    {
+        if (total <= 0) {
+            clear();
+            return;
+        }
+        m_known = true;
+        m_free = double(free) / double(total);
+        const QLocale loc;
+        setToolTip(MirrorWindow::tr("Phone storage: %1 used of %2 (%3%), %4 free")
+                       .arg(loc.formattedDataSize(total - free, 1, QLocale::DataSizeSIFormat),
+                            loc.formattedDataSize(total, 0, QLocale::DataSizeSIFormat))
+                       .arg(qRound((1 - m_free) * 100))
+                       .arg(loc.formattedDataSize(free, 1, QLocale::DataSizeSIFormat)));
+        update();
+    }
+
+    void clear()
+    {
+        m_known = false;
+        setToolTip(MirrorWindow::tr("Phone storage"));
+        update();
+    }
+
+    static QColor colorFor(double freeFraction)
+    {
+        if (freeFraction < 0.10)
+            return QColor(255, 69, 58);    // red: less than 10% free
+        if (freeFraction < 0.25)
+            return QColor(255, 159, 10);   // orange: less than 25% free
+        return QColor(48, 209, 88);        // green
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        constexpr qreal kStroke = 3.5;
+        const qreal d = 26;
+        const QRectF ring(QPointF((width() - d) / 2, (height() - d) / 2) + QPointF(kStroke / 2, kStroke / 2),
+                          QSizeF(d - kStroke, d - kStroke));
+        QColor track = Glass::secondaryInk(this);
+        track.setAlphaF(0.25);
+        p.setPen(QPen(track, kStroke));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(ring);
+        if (!m_known)
+            return;
+        const QColor c = colorFor(m_free);
+        p.setPen(QPen(c, kStroke, Qt::SolidLine, Qt::RoundCap));
+        const double used = 1 - m_free;
+        const int span = qMax(1, qRound(used * 360 * 16));
+        p.drawArc(ring, 90 * 16, -span);   // clockwise from 12 o'clock
+        QFont f = font();
+        const int pct = qRound(used * 100);
+        f.setPixelSize(pct >= 100 ? 7 : 8);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        p.setPen(Glass::ink(this));
+        p.drawText(ring, Qt::AlignCenter, QString::number(pct) + u'%');
+    }
+
+private:
+    bool m_known = false;
+    double m_free = 0;
+};
 
 MirrorWindow::MirrorWindow(QWidget *parent)
     : QWidget(parent, Qt::Window)
     , m_session(new MirrorSession(this))
+    , m_recorder(std::make_unique<ScreenRecorder>())
+    , m_audio(std::make_unique<AudioPlayer>())
 {
     setWindowTitle(tr("Screen Mirror"));
     setAttribute(Qt::WA_DeleteOnClose, false);
@@ -50,7 +142,7 @@ MirrorWindow::MirrorWindow(QWidget *parent)
 
     auto *v = new QVBoxLayout(this);
     // The bar sits flush against the phone screen and the window bottom.
-    v->setContentsMargins(0, 0, 0, 0);
+    v->setContentsMargins(0, 0, 0, 12);
     v->setSpacing(0);
 
     m_stack = new QStackedWidget(this);
@@ -67,6 +159,33 @@ MirrorWindow::MirrorWindow(QWidget *parent)
 
     connect(m_session, &MirrorSession::stateChanged, this, &MirrorWindow::onStateChanged);
     connect(m_session, &MirrorSession::frameReady, m_view, &MirrorView::setFrame);
+    connect(m_session, &MirrorSession::frameReady, this, [this](const QImage &frame) {
+        if (m_recorder->isRecording())
+            m_recorder->addFrame(frame);
+    });
+    // Phone audio (Android 11+): while mirroring the phone's speaker is
+    // silent, so it plays on the Mac, and goes into recordings.
+    connect(m_session, &MirrorSession::audioAvailableChanged, this, [this](bool on) {
+        if (on)
+            m_audio->start();
+        else
+            m_audio->stop();
+    });
+    connect(m_session, &MirrorSession::audioReceived, this, [this](const QByteArray &pcm) {
+        m_audio->push(pcm);
+        if (m_recorder->isRecording())
+            m_recorder->addAudio(pcm);
+    });
+
+    // Free space changes slowly; a df every 30 s is enough.
+    m_storageTimer.setInterval(30000);
+    connect(&m_storageTimer, &QTimer::timeout, this, &MirrorWindow::refreshStorage);
+
+    // ⇧⌘R starts / stops recording (MirrorView lets this shortcut through).
+    auto *rec = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+R")), this);
+    connect(rec, &QShortcut::activated, this, &MirrorWindow::toggleRecording);
+    m_recordTick.setInterval(250);
+    connect(&m_recordTick, &QTimer::timeout, this, [this] { m_view->setRecordingTime(m_recorder->elapsedMs()); });
     connect(m_session, &MirrorSession::videoSizeChanged, this, &MirrorWindow::onVideoSizeChanged);
     connect(m_session, &MirrorSession::clipboardReceived, this, [](const QString &text) {
         if (!text.isEmpty())
@@ -112,6 +231,10 @@ QWidget *MirrorWindow::buildSideBar()
             {"bell", tr("Notifications"), [this] { m_session->expandNotificationPanel(); }},
             {"rotate.right", tr("Rotate"), [this] { m_session->rotateDevice(); }},
             {"camera.viewfinder", tr("Take Screenshot on the Phone"), [this] { pressKey(AKEYCODE_SYSRQ); }},
+            {"record.circle", tr("Record Screen (⇧⌘R)"), [this] { toggleRecording(); }},
+        },
+        {
+            {"folder", tr("Open Phone Browser"), [this] { emit browserRequested(); }},
         },
     };
     // The bar is as wide as the phone screen (see updateBarWidth()): spread
@@ -127,18 +250,27 @@ QWidget *MirrorWindow::buildSideBar()
             }
             firstButton = false;
             auto *b = new Glass::Button(QString::fromLatin1(s.symbol), s.name, col);
+            if (qstrcmp(s.symbol, "record.circle") == 0)
+                m_recordBtn = b;
+            if (qstrcmp(s.symbol, "folder") != 0)
+                m_phoneButtons.append(b);
             b->setToolTip(s.name);
             b->setFixedSize(36, 34);
             b->setFocusPolicy(Qt::NoFocus);   // keep the keyboard on the phone view
             const auto action = s.action;
-            connect(b, &QAbstractButton::clicked, this, [this, action] {
-                if (m_session->canControl())
+            // Phone Browser works over MTP, without the mirror connection.
+            const bool needsPhone = qstrcmp(s.symbol, "folder") != 0;
+            connect(b, &QAbstractButton::clicked, this, [this, action, needsPhone] {
+                if (!needsPhone || m_session->canControl())
                     action();
             });
             v->addWidget(b, 0, Qt::AlignVCenter);
         }
         firstGroup = false;
     }
+    v->addStretch(1);
+    m_storage = new StorageRing(col);
+    v->addWidget(m_storage, 0, Qt::AlignVCenter);
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
     return col;
 }
@@ -219,7 +351,22 @@ void MirrorWindow::showStatus(const QString &symbol, const QString &title, const
     m_stBody->setVisible(!body.isEmpty());
     m_stRetry->setVisible(retry);
     m_stack->setCurrentIndex(1);
-    m_side->setEnabled(false);
+    setControlsEnabled(false);
+}
+
+void MirrorWindow::setControlsEnabled(bool on)
+{
+    for (QAbstractButton *b : std::as_const(m_phoneButtons))
+        b->setEnabled(on);
+}
+
+void MirrorWindow::refreshStorage()
+{
+    QPointer<MirrorWindow> self(this);
+    m_session->queryStorage([self](qint64 total, qint64 free) {
+        if (self && self->m_session->state() == MirrorSession::State::Streaming)
+            self->m_storage->setStorage(total, free);
+    });
 }
 
 void MirrorWindow::onStateChanged()
@@ -227,6 +374,17 @@ void MirrorWindow::onStateChanged()
     using State = MirrorSession::State;
     using Problem = MirrorSession::Problem;
     const State st = m_session->state();
+    // Disconnected or closed: keep what was recorded so far.
+    if (st != State::Streaming && m_recorder->isRecording())
+        stopRecording();
+    if (st != State::Streaming) {
+        m_audio->stop();
+        m_storageTimer.stop();
+        m_storage->clear();
+    } else if (!m_storageTimer.isActive()) {
+        refreshStorage();
+        m_storageTimer.start();
+    }
 
     const QString name = m_session->deviceName();
     setWindowTitle(name.isEmpty() ? tr("Screen Mirror") : tr("%1 · Screen Mirror").arg(name));
@@ -255,7 +413,7 @@ void MirrorWindow::onStateChanged()
     case State::Streaming:
         m_unlocking = false;
         m_stack->setCurrentIndex(0);
-        m_side->setEnabled(true);
+        setControlsEnabled(true);
         m_view->setFocus();
         break;
     case State::Failed: {
@@ -432,6 +590,72 @@ void MirrorWindow::runUnlock(const QString &secret, bool usedSaved)
     });
 }
 
+void MirrorWindow::toggleRecording()
+{
+    if (m_recorder->isRecording())
+        stopRecording();
+    else
+        startRecording();
+}
+
+void MirrorWindow::startRecording()
+{
+    if (!m_session->canControl() || m_session->videoSize().isEmpty())
+        return;
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::MoviesLocation);
+    if (dir.isEmpty())
+        dir = QDir::homePath() + QStringLiteral("/Movies");
+    dir += QStringLiteral("/MacDroid");
+    QDir().mkpath(dir);
+    QString name = m_session->deviceName().isEmpty() ? QStringLiteral("Android") : m_session->deviceName();
+    name.replace(QLatin1Char('/'), QLatin1Char('-')).replace(QLatin1Char(':'), QLatin1Char('-'));
+    const QString file = QStringLiteral("%1/%2 %3.mp4")
+        .arg(dir, name, QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
+
+    QString error;
+    if (!m_recorder->start(file, m_session->videoSize(), m_session->audioAvailable(), &error)) {
+        m_view->showToast(tr("Could not start recording: %1").arg(error), 4000);
+        return;
+    }
+    // Start with the frame on screen: a still phone sends no new frames.
+    m_recorder->addFrame(m_view->currentFrame());
+    m_view->setRecordingTime(0);
+    m_recordTick.start();
+    updateRecordButton();
+}
+
+void MirrorWindow::stopRecording()
+{
+    if (!m_recorder->isRecording())
+        return;
+    m_recordTick.stop();
+    m_view->setRecordingTime(-1);
+    QPointer<MirrorWindow> self(this);
+    m_recorder->stop([self](bool ok, const QString &path, const QString &error) {
+        const QString fileName = QFileInfo(path).fileName();
+        if (ok)
+            MacPlatform::postNotification(tr("Screen recording saved"), tr("%1 in Movies › MacDroid").arg(fileName));
+        if (!self)
+            return;
+        if (ok)
+            self->m_view->showToast(tr("Saved to Movies › MacDroid"), 3500);
+        else if (!error.isEmpty())
+            self->m_view->showToast(tr("Could not save the recording: %1").arg(error), 5000);
+    });
+    updateRecordButton();
+}
+
+void MirrorWindow::updateRecordButton()
+{
+    if (!m_recordBtn)
+        return;
+    const bool on = m_recorder->isRecording();
+    m_recordBtn->setSymbol(on ? QStringLiteral("stop.circle") : QStringLiteral("record.circle"));
+    const QString tip = on ? tr("Stop Recording (⇧⌘R)") : tr("Record Screen (⇧⌘R)");
+    m_recordBtn->setToolTip(tip);
+    m_recordBtn->setAccessibleName(tip);
+}
+
 bool MirrorWindow::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_view && event->type() == QEvent::Resize)
@@ -465,7 +689,7 @@ void MirrorWindow::fitToVideo(QSize size)
     QScreen *scr = screen() ? screen() : QGuiApplication::primaryScreen();
     const QRect avail = scr->availableGeometry();
     const qreal aspect = qreal(size.width()) / size.height();
-    qreal viewH = avail.height() * 0.85 - kViewMargin - kBarHeight;
+    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin - kBarHeight;
     qreal viewW = viewH * aspect;
     const qreal maxW = avail.width() * 0.8 - 2 * kViewMargin;
     if (viewW > maxW) {
@@ -474,7 +698,7 @@ void MirrorWindow::fitToVideo(QSize size)
     }
     // The button bar may be wider than a narrow portrait screen: never narrower than it.
     const QSize win(qMax(qRound(viewW) + 2 * kViewMargin, minimumWidth()),
-                    qRound(viewH) + kViewMargin + kBarHeight);
+                    qRound(viewH) + 2 * kViewMargin + kBarHeight);
     const QPoint center = isVisible() ? geometry().center() : avail.center();
     QRect g(QPoint(0, 0), win);
     g.moveCenter(center);

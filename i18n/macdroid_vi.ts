@@ -468,6 +468,14 @@
 <context>
     <name>MirrorWindow</name>
     <message>
+        <source>Phone storage: %1 used of %2 (%3%), %4 free</source>
+        <translation>Bộ nhớ điện thoại: đã dùng %1 / %2 (%3%), còn trống %4</translation>
+    </message>
+    <message>
+        <source>Phone storage</source>
+        <translation>Bộ nhớ điện thoại</translation>
+    </message>
+    <message>
         <source>Screen Mirror</source>
         <translation>Phản chiếu màn hình</translation>
     </message>
@@ -510,6 +518,14 @@
     <message>
         <source>Take Screenshot on the Phone</source>
         <translation>Chụp màn hình trên điện thoại</translation>
+    </message>
+    <message>
+        <source>Record Screen (⇧⌘R)</source>
+        <translation>Ghi màn hình (⇧⌘R)</translation>
+    </message>
+    <message>
+        <source>Open Phone Browser</source>
+        <translation>Mở Trình duyệt điện thoại</translation>
     </message>
     <message>
         <source>Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back.</source>
@@ -646,6 +662,30 @@
     <message>
         <source>The phone is still locked. Check the PIN and try again.</source>
         <translation>Điện thoại vẫn đang khóa. Hãy kiểm tra mã PIN và thử lại.</translation>
+    </message>
+    <message>
+        <source>Could not start recording: %1</source>
+        <translation>Không thể bắt đầu ghi: %1</translation>
+    </message>
+    <message>
+        <source>Screen recording saved</source>
+        <translation>Đã lưu bản ghi màn hình</translation>
+    </message>
+    <message>
+        <source>%1 in Movies › MacDroid</source>
+        <translation>%1 trong Phim › MacDroid</translation>
+    </message>
+    <message>
+        <source>Saved to Movies › MacDroid</source>
+        <translation>Đã lưu vào Phim › MacDroid</translation>
+    </message>
+    <message>
+        <source>Could not save the recording: %1</source>
+        <translation>Không thể lưu bản ghi: %1</translation>
+    </message>
+    <message>
+        <source>Stop Recording (⇧⌘R)</source>
+        <translation>Dừng ghi (⇧⌘R)</translation>
     </message>
 </context>
 <context>

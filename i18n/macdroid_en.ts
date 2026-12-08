@@ -472,6 +472,14 @@
 <context>
     <name>MirrorWindow</name>
     <message>
+        <source>Phone storage: %1 used of %2 (%3%), %4 free</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone storage</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Screen Mirror</source>
         <translation type="unfinished"></translation>
     </message>
@@ -513,6 +521,14 @@
     </message>
     <message>
         <source>Take Screenshot on the Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Record Screen (⇧⌘R)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open Phone Browser</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -649,6 +665,30 @@
     </message>
     <message>
         <source>The phone is still locked. Check the PIN and try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not start recording: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen recording saved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 in Movies › MacDroid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved to Movies › MacDroid</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not save the recording: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop Recording (⇧⌘R)</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

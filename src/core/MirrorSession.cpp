@@ -22,6 +22,7 @@ constexpr const char *kDeviceServerPath = "/data/local/tmp/macdroid-scrcpy-serve
 constexpr int kDeviceNameLength = 64;
 constexpr int kHeaderSize = 12;
 constexpr quint32 kCodecH264 = 0x68323634; // "h264"
+constexpr quint32 kCodecRaw = 0x00726177;  // "raw": PCM s16le, 48 kHz, stereo
 constexpr quint64 kFlagConfig = quint64(1) << 62;
 constexpr int kMaxConnectAttempts = 100;   // x 100 ms
 constexpr int kMaxTextLength = 300;
@@ -190,6 +191,15 @@ void MirrorSession::cleanupConnection()
         m_video->deleteLater();
         m_video = nullptr;
     }
+    if (m_audio) {
+        m_audio->disconnect(this);
+        m_audio->abort();
+        m_audio->deleteLater();
+        m_audio = nullptr;
+    }
+    m_audioStage = AudioStage::CodecId;
+    m_audioBuf.clear();
+    setAudioAvailable(false);
     if (m_control) {
         m_control->disconnect(this);
         m_control->abort();
@@ -262,7 +272,9 @@ void MirrorSession::startServer()
                      QString::fromLatin1(kServerVersion),
                      QStringLiteral("scid=%1").arg(m_scid, 8, 16, QLatin1Char('0')),
                      QStringLiteral("log_level=info"),
-                     QStringLiteral("audio=false"),
+                     // Uncompressed audio: nothing to decode on the Mac, lowest latency
+                     // (about 1.5 Mbit/s). Phones without audio capture just disable it.
+                     QStringLiteral("audio_codec=raw"),
                      QStringLiteral("video_bit_rate=8000000"),
                      QStringLiteral("max_fps=60"),
                      QStringLiteral("tunnel_forward=true"),
@@ -354,6 +366,96 @@ void MirrorSession::connectVideo()
     m_video->connectToHost(QHostAddress::LocalHost, m_port);
 }
 
+void MirrorSession::connectAudio()
+{
+    // Sockets are accepted in order: video, audio, control.
+    const int gen = m_generation;
+    m_audio = new QTcpSocket(this);
+    connect(m_audio, &QTcpSocket::connected, this, [this, gen] {
+        if (gen == m_generation && !m_control)
+            connectControl();
+    });
+    connect(m_audio, &QTcpSocket::readyRead, this, &MirrorSession::onAudioData);
+    // Audio is optional: losing it never ends the session.
+    connect(m_audio, &QTcpSocket::disconnected, this, [this, gen] {
+        if (gen != m_generation)
+            return;
+        m_audioStage = AudioStage::Off;
+        setAudioAvailable(false);
+    });
+    connect(m_audio, &QTcpSocket::errorOccurred, this, [this, gen](QAbstractSocket::SocketError) {
+        if (gen != m_generation)
+            return;
+        if (!m_control)
+            connectControl();   // keep the session going without audio
+        m_audioStage = AudioStage::Off;
+        setAudioAvailable(false);
+    });
+    m_audio->connectToHost(QHostAddress::LocalHost, m_port);
+}
+
+void MirrorSession::setAudioAvailable(bool on)
+{
+    if (m_audioAvailable == on)
+        return;
+    m_audioAvailable = on;
+    emit audioAvailableChanged(on);
+}
+
+void MirrorSession::onAudioData()
+{
+    if (!m_audio)
+        return;
+    m_audioBuf += m_audio->readAll();
+    qsizetype pos = 0;
+    const auto *data = reinterpret_cast<const uchar *>(m_audioBuf.constData());
+    const int gen = m_generation;
+    while (true) {
+        const qsizetype avail = m_audioBuf.size() - pos;
+        if (m_audioStage == AudioStage::Off) {
+            pos = m_audioBuf.size();
+            break;
+        }
+        if (m_audioStage == AudioStage::CodecId) {
+            if (avail < 4)
+                break;
+            const quint32 codec = qFromBigEndian<quint32>(data + pos);
+            pos += 4;
+            if (codec == kCodecRaw) {
+                m_audioStage = AudioStage::Header;
+                qInfo("Screen Mirror: phone audio on (PCM 48 kHz stereo)");
+                setAudioAvailable(true);
+            } else {
+                // 0: the phone cannot capture audio (Android 10 or older),
+                // 1: audio configuration error. Video goes on either way.
+                qInfo("Screen Mirror: phone audio not available (code 0x%08x)", codec);
+                m_audioStage = AudioStage::Off;
+            }
+        } else if (m_audioStage == AudioStage::Header) {
+            if (avail < kHeaderSize)
+                break;
+            m_audioPayloadSize = qFromBigEndian<quint32>(data + pos + 8);
+            pos += kHeaderSize;
+            if (m_audioPayloadSize > 4u * 1024 * 1024) {
+                m_audioStage = AudioStage::Off;
+                setAudioAvailable(false);
+                break;
+            }
+            m_audioStage = AudioStage::Payload;
+        } else {
+            if (avail < qsizetype(m_audioPayloadSize))
+                break;
+            const QByteArray pcm = m_audioBuf.mid(pos, m_audioPayloadSize);
+            pos += m_audioPayloadSize;
+            m_audioStage = AudioStage::Header;
+            emit audioReceived(pcm);
+            if (gen != m_generation)
+                return; // a slot stopped the session (m_audioBuf already cleared)
+        }
+    }
+    m_audioBuf.remove(0, pos);
+}
+
 void MirrorSession::connectControl()
 {
     const int gen = m_generation;
@@ -386,7 +488,7 @@ void MirrorSession::onVideoData()
             return;
         m_buf.remove(0, 1);
         m_stage = Stage::DeviceMeta;
-        connectControl();
+        connectAudio();
     }
     const int gen = m_generation;
     if (!parseVideo() && gen == m_generation)
@@ -653,6 +755,32 @@ QString MirrorSession::unlockSecretKey() const
     if (!m_usbTransport || m_serial.isEmpty() || m_serial.contains(QLatin1Char(':')))
         return {};
     return m_serial + QLatin1Char('|') + m_adbModel;
+}
+
+void MirrorSession::queryStorage(std::function<void(qint64 total, qint64 free)> done)
+{
+    if (m_serial.isEmpty() || m_state != State::Streaming) {
+        done(0, 0);
+        return;
+    }
+    // toybox df: "Filesystem 1K-blocks Used Available Use% Mounted on",
+    // then one line for /data.
+    m_adb->run({QStringLiteral("-s"), m_serial, QStringLiteral("shell"), QStringLiteral("df -k /data")},
+               [done](const AdbClient::Result &r) {
+        qint64 total = 0, free = 0;
+        const QList<QByteArray> lines = r.out.trimmed().split('\n');
+        if (r.ok() && lines.size() >= 2) {
+            const QList<QByteArray> f = lines.last().simplified().split(' ');
+            if (f.size() >= 4) {
+                bool ok1 = false, ok2 = false;
+                total = f.at(1).toLongLong(&ok1) * 1024;
+                free = f.at(3).toLongLong(&ok2) * 1024;
+                if (!ok1 || !ok2 || total <= 0 || free < 0 || free > total)
+                    total = free = 0;
+            }
+        }
+        done(total, free);
+    }, 10000);
 }
 
 void MirrorSession::queryLockState(std::function<void(const LockState &)> done)

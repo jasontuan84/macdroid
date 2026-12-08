@@ -26,6 +26,9 @@ public:
     void clearFrame();
     // Short message in a capsule at the top of the phone screen.
     void showToast(const QString &text, int ms = 2500);
+    // Red "recording" badge with the elapsed time; ms < 0 hides it.
+    void setRecordingTime(qint64 ms);
+    QImage currentFrame() const { return m_frame; }
     // Area the phone screen is drawn in (letterboxed, keeps aspect ratio).
     QRectF screenRect() const;
 
@@ -55,6 +58,7 @@ private:
     QString m_preedit;
     QString m_toast;
     QTimer m_toastTimer;
+    qint64 m_recordingMs = -1;
     bool m_fingerDown = false;
     bool m_pinch = false;
     QPoint m_lastDevicePos;

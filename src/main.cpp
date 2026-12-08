@@ -56,7 +56,7 @@ int main(int argc, char *argv[])
     const int snap = int(args.indexOf(QStringLiteral("--snapshot")));
     if (snap >= 0 && snap + 1 < args.size()) {
         const QString out = args.at(snap + 1);
-        QTimer::singleShot(2500, &app, [&controller, out] {
+        QTimer::singleShot(qEnvironmentVariableIntValue("SNAP_MS") > 0 ? qEnvironmentVariableIntValue("SNAP_MS") : 2500, &app, [&controller, out] {
             qWarning("snapshot size %dx%d visible=%d dpr=%f", controller.browser()->width(), controller.browser()->height(), int(controller.browser()->isVisible()), controller.browser()->devicePixelRatioF());
             QWidget *target = controller.mirror() && controller.mirror()->isVisible()
                 ? static_cast<QWidget *>(controller.mirror()) : controller.browser();

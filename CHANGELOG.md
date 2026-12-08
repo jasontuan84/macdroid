@@ -8,6 +8,32 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Email: jasontuan.dev@gmail.com
 - Website: https://tuanquynh.com
 
+## [Unreleased]
+
+### Added
+
+- **Record Screen** in Screen Mirror: the record button in the bar (or ⇧⌘R)
+  records the phone screen to an H.264 MP4 in `~/Movies/MacDroid`, named
+  after the phone and the time. A red badge shows the elapsed time; a
+  notification confirms the saved file. Encoding uses the Mac's hardware
+  encoder (AVFoundation); if the phone rotates, the video keeps its size and
+  fits the rotated screen with black bars, so one recording is one file.
+  Recording stops and keeps the file when the phone disconnects or the window
+  closes. Phone audio is recorded too, as AAC in the same file.
+- **Phone audio** in Screen Mirror (Android 11 or newer): what the phone plays
+  comes out of the Mac's speakers, with low latency (raw PCM over USB,
+  AVAudioEngine). While mirroring, the phone's own speaker is silent; it
+  comes back when the mirror closes. On Android 10 or older the mirror runs
+  without sound.
+- **Phone Browser button** (folder icon) at the right end of the Screen
+  Mirror bar: opens the Phone Browser window, even while the mirror is not
+  connected.
+- **Storage ring** at the end of the Screen Mirror bar: a donut chart of the
+  phone's used internal storage with the used percentage inside. Its color
+  follows the free space left: green, orange below 25% free, red below 10%
+  free. The tooltip gives used, total and free size; it refreshes every 30
+  seconds.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

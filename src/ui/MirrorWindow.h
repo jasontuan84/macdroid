@@ -3,11 +3,17 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <memory>
+
 class MirrorSession;
 class MirrorView;
 class QLabel;
 class QPushButton;
 class QStackedWidget;
+class AudioPlayer;
+class StorageRing;
+class QAbstractButton;
+class ScreenRecorder;
 namespace Glass { class Button; }
 
 // Screen Mirror window: the live phone screen plus a bar of phone buttons
@@ -29,6 +35,7 @@ public:
 
 signals:
     void windowHidden();
+    void browserRequested();
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -48,6 +55,12 @@ private:
     void unlockClicked();
     void askAndUnlock(const QString &error);
     void runUnlock(const QString &secret, bool usedSaved);
+    void toggleRecording();
+    void startRecording();
+    void stopRecording();
+    void updateRecordButton();
+    void setControlsEnabled(bool on);
+    void refreshStorage();
 
     MirrorSession *m_session;
     MirrorView *m_view;
@@ -61,4 +74,11 @@ private:
     QString m_preferredSerial;
     QSize m_fittedFor;
     bool m_unlocking = false;
+    std::unique_ptr<ScreenRecorder> m_recorder;
+    std::unique_ptr<AudioPlayer> m_audio;
+    Glass::Button *m_recordBtn = nullptr;
+    QTimer m_recordTick;
+    QList<QAbstractButton *> m_phoneButtons;   // need the mirror connection
+    StorageRing *m_storage = nullptr;
+    QTimer m_storageTimer;
 };

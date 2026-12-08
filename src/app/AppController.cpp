@@ -129,6 +129,7 @@ void AppController::showMirror()
     if (!m_mirror) {
         m_mirror = new MirrorWindow();
         connect(m_mirror, &MirrorWindow::windowHidden, this, &AppController::updateDockIcon);
+        connect(m_mirror, &MirrorWindow::browserRequested, this, &AppController::showBrowser);
     }
     // ADB serials usually match the MTP serial: prefer the phone being browsed.
     m_mirror->setPreferredSerial(m_lastSerial);

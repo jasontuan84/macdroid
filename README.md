@@ -70,7 +70,9 @@ MacDroid is a native-looking macOS app for Android phones connected over USB. It
 - See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
 - Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
 - Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
-- The window follows the phone's aspect ratio and rotation. A glass button bar as wide as the phone screen sits right below it: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate and screenshot.
+- The window follows the phone's aspect ratio and rotation. A glass button bar as wide as the phone screen sits right below it: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate, screenshot and record.
+- **Record Screen** (record button or ⇧⌘R): saves the phone screen as an MP4 video in `~/Movies/MacDroid`, encoded by the Mac's hardware encoder. A red badge shows the recording time. If the phone rotates, the video keeps one size with black bars. Phone audio is recorded too.
+- **Phone audio** (Android 11 or newer): sound from the phone plays on the Mac's speakers. While mirroring, the phone's own speaker is silent; it comes back when you close the mirror.
 - **Unlock Phone** (lock button): Android hides the PIN pad from any mirror, so MacDroid wakes the phone, opens the lock screen and types your PIN for you. It types only after checking that the lock screen is really showing, and confirms the result. Optionally remember the PIN per phone in the macOS Keychain for one-click unlock (phones on a USB cable only); ⌥-click the button to enter a different PIN or forget the saved one.
 - Needs **USB debugging** on the phone and `adb` on the Mac (see [Requirements](#requirements)). Nothing is installed on the phone: MacDroid copies a small service (scrcpy-server) to `/data/local/tmp` and runs it only while the mirror window is open.
 
@@ -222,6 +224,7 @@ Debug builds accept a few extra command-line options:
 | Copy / Cut / Paste | ⌘C / ⌘X / ⌘V |
 | Move Item Here | ⌥⌘V |
 | Mirror Phone Screen | ⇧⌘M (menu bar) |
+| Start / stop screen recording | ⇧⌘R (Screen Mirror) |
 | Delete Permanently | ⌘⌫ |
 | Copy instead of move while dragging | Hold ⌥ |
 
@@ -281,7 +284,7 @@ See the note in [Install](#install): right-click the app, choose **Open**, or re
 - **C++20** and **Qt 6 Widgets** for the UI, with custom *Liquid Glass* widgets.
 - **Objective-C++** (AppKit, IOKit, QuickLook Thumbnailing, UniformTypeIdentifiers, UserNotifications, ServiceManagement, VideoToolbox, Security) for native integration: menu bar, file icons, thumbnails, file promises, notifications and Launch at Login.
 - **libmtp** on a dedicated worker thread, so the UI never blocks on USB.
-- **Screen Mirror**: ADB with the scrcpy 5.0.1 protocol (Qt Network), hardware H.264 decoding with **VideoToolbox**, unlock secrets in the macOS **Keychain** (Security framework).
+- **Screen Mirror**: ADB with the scrcpy 5.0.1 protocol (Qt Network), hardware H.264 decoding with **VideoToolbox**, screen recording with **AVFoundation**, unlock secrets in the macOS **Keychain** (Security framework).
 
 ## Localisation
 
@@ -296,7 +299,7 @@ The UI is available in **English** (default) and **Vietnamese**. Translations li
 | [libusb](https://libusb.info) | 1.0.30 | LGPL 2.1 or later | USB access used by libmtp |
 | [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.0.1 | Apache 2.0 | Screen Mirror: runs on the phone, streams the screen and injects input |
 | [adb](https://developer.android.com/tools/adb) (not bundled) | any recent | Apache 2.0 (Android Platform Tools) | Screen Mirror: talks to the phone over USB debugging |
-| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement, Security, VideoToolbox, CoreMedia, CoreVideo |
+| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement, Security, VideoToolbox, AVFoundation, CoreMedia, CoreVideo |
 
 Build tools: CMake, Ninja, pkg-config, Xcode (Clang, Swift, `iconutil`, `SetFile`) and Qt's `macdeployqt`.
 

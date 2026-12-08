@@ -64,7 +64,15 @@ public:
     // (ADB over the network, where any host could claim the serial).
     QString unlockSecretKey() const;
     QSize videoSize() const { return m_videoSize; }
+    // Internal storage (/data, which holds apps and the user's files) in
+    // bytes; both 0 when it could not be read. `done` runs on the main thread.
+    void queryStorage(std::function<void(qint64 total, qint64 free)> done);
     bool canControl() const { return m_state == State::Streaming && m_control; }
+    // True once the phone streams audio (Android 11+); the phone's own
+    // speaker is muted meanwhile, so the sound must be played on the Mac.
+    bool audioAvailable() const { return m_audioAvailable; }
+    static constexpr int kAudioSampleRate = 48000;
+    static constexpr int kAudioChannels = 2;
 
     // ---- input (coordinates are in video pixels, see videoSize())
     void injectTouch(MotionAction action, quint64 pointerId, QPoint pos, float pressure);
@@ -95,6 +103,9 @@ signals:
     void frameReady(const QImage &frame);
     void videoSizeChanged(QSize size);
     void clipboardReceived(const QString &text);
+    // Phone audio: 16-bit little-endian PCM, 48 kHz, stereo, interleaved.
+    void audioReceived(const QByteArray &pcm);
+    void audioAvailableChanged(bool available);
 
 private:
     void setState(State s, Problem p = Problem::None, const QString &detail = {});
@@ -103,7 +114,10 @@ private:
     void forwardPort();
     void startServer();
     void connectVideo();
+    void connectAudio();
     void connectControl();
+    void onAudioData();
+    void setAudioAvailable(bool on);
     void onVideoData();
     void onControlData();
     bool parseVideo();
@@ -137,6 +151,12 @@ private:
     QByteArray m_serverLog;
     QTcpSocket *m_video = nullptr;
     QTcpSocket *m_control = nullptr;
+    QTcpSocket *m_audio = nullptr;
+    enum class AudioStage { CodecId, Header, Payload, Off };
+    AudioStage m_audioStage = AudioStage::CodecId;
+    QByteArray m_audioBuf;
+    quint32 m_audioPayloadSize = 0;
+    bool m_audioAvailable = false;
 
     // video stream parser
     enum class Stage { Dummy, DeviceMeta, CodecId, Header, Payload };

@@ -92,6 +92,8 @@ bool isWindowShortcut(const QKeyEvent *e)
     if (!(e->modifiers() & kCommand))
         return false;
     const int k = e->key();
+    if (k == Qt::Key_R && (e->modifiers() & Qt::ShiftModifier))
+        return true;   // ⇧⌘R: start / stop recording
     return k == Qt::Key_W || k == Qt::Key_Q || k == Qt::Key_H || k == Qt::Key_M;
 }
 
@@ -111,6 +113,14 @@ MirrorView::MirrorView(MirrorSession *session, QWidget *parent)
         m_toast.clear();
         update();
     });
+}
+
+void MirrorView::setRecordingTime(qint64 ms)
+{
+    if (m_recordingMs == ms)
+        return;
+    m_recordingMs = ms;
+    update();
 }
 
 void MirrorView::showToast(const QString &text, int ms)
@@ -138,8 +148,8 @@ QRectF MirrorView::screenRect() const
     QSizeF src = m_session->videoSize();
     if (src.isEmpty())
         src = m_frame.size();
-    // No bottom inset: the button bar sits right below the screen.
-    const QRectF area = QRectF(rect()).adjusted(12, 12, -12, 0);
+    // 12 px all round, so the button bar has room below the screen.
+    const QRectF area = QRectF(rect()).adjusted(12, 12, -12, -12);
     if (src.isEmpty() || area.isEmpty())
         return area;
     const QSizeF fitted = src.scaled(area.size(), Qt::KeepAspectRatio);
@@ -168,6 +178,27 @@ void MirrorView::paintEvent(QPaintEvent *)
         p.restore();
     }
 
+    qreal toastTop = r.top() + 44;
+    if (m_recordingMs >= 0) {
+        QFont f = font();
+        f.setWeight(QFont::DemiBold);
+        f.setFeature(QFont::Tag("tnum"), 1);   // digits keep their width while counting
+        p.setFont(f);
+        const qint64 s = m_recordingMs / 1000;
+        const QString text = s >= 3600 ? QStringLiteral("%1:%2:%3").arg(s / 3600).arg(s / 60 % 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'))
+                                       : QStringLiteral("%1:%2").arg(s / 60, 2, 10, QLatin1Char('0')).arg(s % 60, 2, 10, QLatin1Char('0'));
+        const QFontMetricsF fm(f);
+        const QRectF badge(r.left() + 14, r.top() + 44, fm.horizontalAdvance(text) + 40, 28);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0, 0, 0, 150));
+        p.drawRoundedRect(badge, badge.height() / 2, badge.height() / 2);
+        p.setBrush(QColor(255, 59, 48));   // systemRed
+        p.drawEllipse(QPointF(badge.left() + 15, badge.center().y()), 5, 5);
+        p.setPen(Qt::white);
+        p.drawText(badge.adjusted(26, 0, -10, 0), Qt::AlignVCenter | Qt::AlignLeft, text);
+        toastTop = badge.bottom() + 10;
+    }
+
     if (!m_toast.isEmpty()) {
         QFont f = font();
         f.setPointSizeF(f.pointSizeF() + 1);
@@ -177,7 +208,7 @@ void MirrorView::paintEvent(QPaintEvent *)
         const qreal maxW = r.width() - 32;
         const QString text = fm.elidedText(m_toast, Qt::ElideRight, maxW - 32);
         const qreal w = fm.horizontalAdvance(text) + 32;
-        const QRectF bubble(r.center().x() - w / 2, r.top() + 44, w, 34);
+        const QRectF bubble(r.center().x() - w / 2, toastTop, w, 34);
         Glass::paintCapsule(p, bubble, this);
         p.setPen(Glass::ink(this));
         p.drawText(bubble, Qt::AlignCenter, text);
