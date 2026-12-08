@@ -783,6 +783,51 @@ void MirrorSession::queryStorage(std::function<void(qint64 total, qint64 free)> 
     }, 10000);
 }
 
+void MirrorSession::queryBattery(std::function<void(const BatteryState &)> done)
+{
+    if (m_serial.isEmpty() || m_state != State::Streaming) {
+        done({});
+        return;
+    }
+    // "Current Battery Service state:" then "  key: value" lines, among them
+    // "AC powered: false", "USB powered: true", "status: 2", "level: 82", "scale: 100".
+    m_adb->run({QStringLiteral("-s"), m_serial, QStringLiteral("shell"), QStringLiteral("dumpsys battery")},
+               [done](const AdbClient::Result &r) {
+        BatteryState b;
+        if (!r.ok()) {
+            done(b);
+            return;
+        }
+        int level = -1, scale = 100, status = 1;
+        for (const QByteArray &raw : r.out.split('\n')) {
+            const int colon = raw.indexOf(':');
+            if (colon < 0)
+                continue;
+            const QByteArray key = raw.left(colon).trimmed();
+            const QByteArray value = raw.mid(colon + 1).trimmed();
+            if (key == "level")
+                level = value.toInt();
+            else if (key == "scale")
+                scale = value.toInt();
+            else if (key == "status")
+                status = value.toInt();
+            else if (key.endsWith(" powered") && value == "true")
+                b.pluggedIn = true;
+        }
+        if (level >= 0 && scale > 0)
+            b.percent = qBound(0, qRound(level * 100.0 / scale), 100);
+        // android.os.BatteryManager.BATTERY_STATUS_*
+        switch (status) {
+        case 2: b.status = BatteryState::Status::Charging; break;
+        case 3: b.status = BatteryState::Status::Discharging; break;
+        case 4: b.status = BatteryState::Status::NotCharging; break;
+        case 5: b.status = BatteryState::Status::Full; break;
+        default: break;
+        }
+        done(b);
+    }, 10000);
+}
+
 void MirrorSession::queryLockState(std::function<void(const LockState &)> done)
 {
     // These lines exist on Android 10-16: "mWakefulness=Awake|Asleep|Dozing|Dreaming"

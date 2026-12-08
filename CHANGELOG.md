@@ -10,6 +10,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-08
+
+### Added
+
+- **Battery** in the Screen Mirror button column: a battery icon with the
+  charge percentage below it, read over ADB (`dumpsys battery`) every 10
+  seconds. A bolt shows while the phone charges or is full (green); the icon
+  turns red at 20% or less when not charging. The tooltip gives the
+  percentage and the state: charging, fully charged, plugged in but not
+  charging (for example with a charge limit or bypass charging), or on
+  battery.
+
+### Changed
+
+- The Screen Mirror buttons moved from a bar below the screen to a compact
+  glass column at the top right, beside the screen. The window adds the
+  column's width when it fits the phone screen, and is never shorter than
+  the column.
+- The storage ring is replaced by a drive icon with the **free space** below
+  it (for example "5.3 GB"). Icon and text turn orange below 25% free and red
+  below 10% free; the tooltip still gives used, total and free size.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added

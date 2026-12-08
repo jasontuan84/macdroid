@@ -11,7 +11,8 @@ class QLabel;
 class QPushButton;
 class QStackedWidget;
 class AudioPlayer;
-class StorageRing;
+class StorageBadge;
+class BatteryBadge;
 class QAbstractButton;
 class ScreenRecorder;
 namespace Glass { class Button; }
@@ -61,6 +62,7 @@ private:
     void updateRecordButton();
     void setControlsEnabled(bool on);
     void refreshStorage();
+    void refreshBattery();
 
     MirrorSession *m_session;
     MirrorView *m_view;
@@ -79,6 +81,8 @@ private:
     Glass::Button *m_recordBtn = nullptr;
     QTimer m_recordTick;
     QList<QAbstractButton *> m_phoneButtons;   // need the mirror connection
-    StorageRing *m_storage = nullptr;
+    StorageBadge *m_storage = nullptr;
     QTimer m_storageTimer;
+    BatteryBadge *m_battery = nullptr;
+    QTimer m_batteryTimer;
 };

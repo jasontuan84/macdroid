@@ -472,6 +472,34 @@
 <context>
     <name>MirrorWindow</name>
     <message>
+        <source>charging</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fully charged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>plugged in, not charging</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>on battery</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone battery: %1%</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone battery: %1%, %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone battery</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Phone storage: %1 used of %2 (%3%), %4 free</source>
         <translation type="unfinished"></translation>
     </message>

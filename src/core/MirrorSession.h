@@ -67,6 +67,14 @@ public:
     // Internal storage (/data, which holds apps and the user's files) in
     // bytes; both 0 when it could not be read. `done` runs on the main thread.
     void queryStorage(std::function<void(qint64 total, qint64 free)> done);
+    // Battery from `dumpsys battery`. percent is -1 when it could not be read.
+    struct BatteryState {
+        enum class Status { Unknown, Charging, Discharging, NotCharging, Full };
+        int percent = -1;
+        Status status = Status::Unknown;
+        bool pluggedIn = false;   // AC, USB, wireless or dock power
+    };
+    void queryBattery(std::function<void(const BatteryState &)> done);
     bool canControl() const { return m_state == State::Streaming && m_control; }
     // True once the phone streams audio (Android 11+); the phone's own
     // speaker is muted meanwhile, so the sound must be played on the Mac.

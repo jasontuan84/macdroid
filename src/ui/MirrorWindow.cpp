@@ -49,16 +49,114 @@ constexpr int kViewMargin = 12;   // MirrorView draws the screen 12 px inside it
 
 } // namespace
 
-// Donut chart of the phone's storage in the button bar: the ring shows the
-// used part, with the used percentage in the middle. Its color follows the
-// free space left: green, orange below 25% free, red below 10% free.
-class StorageRing : public QWidget
+// Phone battery in the button column: a battery icon with the charge below
+// it. A bolt shows while it charges; red at 20% or less when not charging.
+class BatteryBadge : public QWidget
 {
 public:
-    explicit StorageRing(QWidget *parent)
+    using State = MirrorSession::BatteryState;
+
+    explicit BatteryBadge(QWidget *parent)
         : QWidget(parent)
     {
-        setFixedSize(36, 34);
+        setFixedSize(36, 36);
+        clear();
+    }
+
+    void setBattery(const State &b)
+    {
+        if (b.percent < 0) {
+            clear();
+            return;
+        }
+        m_state = b;
+        QString status;
+        switch (b.status) {
+        case State::Status::Charging: status = MirrorWindow::tr("charging"); break;
+        case State::Status::Full: status = MirrorWindow::tr("fully charged"); break;
+        case State::Status::NotCharging: status = MirrorWindow::tr("plugged in, not charging"); break;
+        case State::Status::Discharging: status = MirrorWindow::tr("on battery"); break;
+        case State::Status::Unknown: break;
+        }
+        setToolTip(status.isEmpty() ? MirrorWindow::tr("Phone battery: %1%").arg(b.percent)
+                                    : MirrorWindow::tr("Phone battery: %1%, %2").arg(b.percent).arg(status));
+        update();
+    }
+
+    void clear()
+    {
+        m_state = {};
+        setToolTip(MirrorWindow::tr("Phone battery"));
+        update();
+    }
+
+private:
+    bool charging() const
+    {
+        return m_state.status == State::Status::Charging || m_state.status == State::Status::Full;
+    }
+
+    QString symbol() const
+    {
+        if (m_state.percent < 0)
+            return QStringLiteral("battery.0percent");
+        if (charging())
+            return QStringLiteral("battery.100percent.bolt");
+        const int p = m_state.percent;
+        if (p >= 88)
+            return QStringLiteral("battery.100percent");
+        if (p >= 63)
+            return QStringLiteral("battery.75percent");
+        if (p >= 38)
+            return QStringLiteral("battery.50percent");
+        if (p >= 13)
+            return QStringLiteral("battery.25percent");
+        return QStringLiteral("battery.0percent");
+    }
+
+    QColor color() const
+    {
+        if (m_state.percent < 0)
+            return Glass::secondaryInk(this);
+        if (charging())
+            return QColor(48, 209, 88);    // green while charging or full
+        if (m_state.percent <= 20)
+            return QColor(255, 69, 58);    // red: low and not charging
+        return Glass::ink(this);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QColor c = color();
+        const QPixmap icon = Icons::symbol(symbol(), 14, c, devicePixelRatioF());
+        const QSizeF isz = icon.deviceIndependentSize();
+        p.drawPixmap(QPointF((width() - isz.width()) / 2, 2), icon);
+        QFont f = font();
+        f.setPixelSize(9);
+        f.setWeight(QFont::DemiBold);
+        p.setFont(f);
+        p.setPen(c);
+        const QRectF textRect(0, 2 + isz.height(), width(), height() - 2 - isz.height());
+        p.drawText(textRect, Qt::AlignHCenter | Qt::AlignVCenter,
+                   m_state.percent < 0 ? QStringLiteral("–") : QString::number(m_state.percent) + u'%');
+    }
+
+private:
+    State m_state;
+};
+
+// Phone storage in the button column: a drive icon with the free space
+// below it. Both turn orange below 25% free and red below 10% free.
+class StorageBadge : public QWidget
+{
+public:
+    explicit StorageBadge(QWidget *parent)
+        : QWidget(parent)
+    {
+        setFixedSize(36, 36);
         clear();
     }
 
@@ -69,12 +167,13 @@ public:
             return;
         }
         m_known = true;
-        m_free = double(free) / double(total);
+        m_freeFraction = double(free) / double(total);
+        m_freeText = compactSize(free);
         const QLocale loc;
         setToolTip(MirrorWindow::tr("Phone storage: %1 used of %2 (%3%), %4 free")
                        .arg(loc.formattedDataSize(total - free, 1, QLocale::DataSizeSIFormat),
                             loc.formattedDataSize(total, 0, QLocale::DataSizeSIFormat))
-                       .arg(qRound((1 - m_free) * 100))
+                       .arg(qRound((1 - m_freeFraction) * 100))
                        .arg(loc.formattedDataSize(free, 1, QLocale::DataSizeSIFormat)));
         update();
     }
@@ -82,17 +181,35 @@ public:
     void clear()
     {
         m_known = false;
+        m_freeText.clear();
         setToolTip(MirrorWindow::tr("Phone storage"));
         update();
     }
 
-    static QColor colorFor(double freeFraction)
+private:
+    // Short enough for the 36 px column: "128 GB", "9.5 GB", "850 MB".
+    static QString compactSize(qint64 bytes)
     {
-        if (freeFraction < 0.10)
+        const QLocale loc;
+        const auto fmt = [&loc](double v, const char *unit) {
+            return loc.toString(v, 'f', v < 10 ? 1 : 0) + u' ' + QLatin1StringView(unit);
+        };
+        if (bytes >= 1000LL * 1000 * 1000 * 1000)
+            return fmt(bytes / 1e12, "TB");
+        if (bytes >= 1000LL * 1000 * 1000)
+            return fmt(bytes / 1e9, "GB");
+        return fmt(bytes / 1e6, "MB");
+    }
+
+    QColor color() const
+    {
+        if (!m_known)
+            return Glass::secondaryInk(this);
+        if (m_freeFraction < 0.10)
             return QColor(255, 69, 58);    // red: less than 10% free
-        if (freeFraction < 0.25)
+        if (m_freeFraction < 0.25)
             return QColor(255, 159, 10);   // orange: less than 25% free
-        return QColor(48, 209, 88);        // green
+        return Glass::ink(this);
     }
 
 protected:
@@ -100,34 +217,23 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        constexpr qreal kStroke = 3.5;
-        const qreal d = 26;
-        const QRectF ring(QPointF((width() - d) / 2, (height() - d) / 2) + QPointF(kStroke / 2, kStroke / 2),
-                          QSizeF(d - kStroke, d - kStroke));
-        QColor track = Glass::secondaryInk(this);
-        track.setAlphaF(0.25);
-        p.setPen(QPen(track, kStroke));
-        p.setBrush(Qt::NoBrush);
-        p.drawEllipse(ring);
-        if (!m_known)
-            return;
-        const QColor c = colorFor(m_free);
-        p.setPen(QPen(c, kStroke, Qt::SolidLine, Qt::RoundCap));
-        const double used = 1 - m_free;
-        const int span = qMax(1, qRound(used * 360 * 16));
-        p.drawArc(ring, 90 * 16, -span);   // clockwise from 12 o'clock
+        const QColor c = color();
+        const QPixmap icon = Icons::symbol(QStringLiteral("internaldrive"), 14, c, devicePixelRatioF());
+        const QSizeF isz = icon.deviceIndependentSize();
+        p.drawPixmap(QPointF((width() - isz.width()) / 2, 2), icon);
         QFont f = font();
-        const int pct = qRound(used * 100);
-        f.setPixelSize(pct >= 100 ? 7 : 8);
+        f.setPixelSize(9);
         f.setWeight(QFont::DemiBold);
         p.setFont(f);
-        p.setPen(Glass::ink(this));
-        p.drawText(ring, Qt::AlignCenter, QString::number(pct) + u'%');
+        p.setPen(c);
+        const QRectF textRect(0, 2 + isz.height(), width(), height() - 2 - isz.height());
+        p.drawText(textRect, Qt::AlignHCenter | Qt::AlignVCenter, m_known ? m_freeText : QStringLiteral("–"));
     }
 
 private:
     bool m_known = false;
-    double m_free = 0;
+    double m_freeFraction = 0;
+    QString m_freeText;
 };
 
 MirrorWindow::MirrorWindow(QWidget *parent)
@@ -180,6 +286,10 @@ MirrorWindow::MirrorWindow(QWidget *parent)
     // Free space changes slowly; a df every 30 s is enough.
     m_storageTimer.setInterval(30000);
     connect(&m_storageTimer, &QTimer::timeout, this, &MirrorWindow::refreshStorage);
+    // The battery changes faster, and the charge state when the cable or a
+    // charge limit changes: every 10 s.
+    m_batteryTimer.setInterval(10000);
+    connect(&m_batteryTimer, &QTimer::timeout, this, &MirrorWindow::refreshBattery);
 
     // ⇧⌘R starts / stops recording (MirrorView lets this shortcut through).
     auto *rec = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+R")), this);
@@ -266,7 +376,10 @@ QWidget *MirrorWindow::buildSideBar()
         firstGroup = false;
     }
     v->addSpacing(10);
-    m_storage = new StorageRing(col);
+    m_battery = new BatteryBadge(col);
+    v->addWidget(m_battery, 0, Qt::AlignHCenter);
+    v->addSpacing(4);
+    m_storage = new StorageBadge(col);
     v->addWidget(m_storage, 0, Qt::AlignHCenter);
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
     return col;
@@ -366,6 +479,15 @@ void MirrorWindow::refreshStorage()
     });
 }
 
+void MirrorWindow::refreshBattery()
+{
+    QPointer<MirrorWindow> self(this);
+    m_session->queryBattery([self](const MirrorSession::BatteryState &b) {
+        if (self && self->m_session->state() == MirrorSession::State::Streaming)
+            self->m_battery->setBattery(b);
+    });
+}
+
 void MirrorWindow::onStateChanged()
 {
     using State = MirrorSession::State;
@@ -378,9 +500,13 @@ void MirrorWindow::onStateChanged()
         m_audio->stop();
         m_storageTimer.stop();
         m_storage->clear();
+        m_batteryTimer.stop();
+        m_battery->clear();
     } else if (!m_storageTimer.isActive()) {
         refreshStorage();
         m_storageTimer.start();
+        refreshBattery();
+        m_batteryTimer.start();
     }
 
     const QString name = m_session->deviceName();
