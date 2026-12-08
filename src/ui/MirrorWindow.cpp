@@ -35,8 +35,8 @@ enum : int {
     AKEYCODE_APP_SWITCH = 187, // recent apps
 };
 
-constexpr int kBarHeight = 34 + 8 + 12; // button + capsule padding + bottom margin
-constexpr int kViewMargin = 12;   // MirrorView draws the screen 12 px inside its rect
+constexpr int kBarHeight = 34 + 8;      // button + capsule padding
+constexpr int kViewMargin = 12;   // MirrorView insets the screen 12 px (top, left, right; not bottom)
 
 } // namespace
 
@@ -49,7 +49,8 @@ MirrorWindow::MirrorWindow(QWidget *parent)
     resize(460, 860);
 
     auto *v = new QVBoxLayout(this);
-    v->setContentsMargins(0, 0, 0, 12);
+    // The bar sits flush against the phone screen and the window bottom.
+    v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(0);
 
     m_stack = new QStackedWidget(this);
@@ -62,6 +63,7 @@ MirrorWindow::MirrorWindow(QWidget *parent)
     m_side = buildSideBar();
     v->addWidget(m_side, 0, Qt::AlignHCenter);
     setMinimumWidth(m_side->sizeHint().width() + 2 * kViewMargin);
+    m_view->installEventFilter(this);
 
     connect(m_session, &MirrorSession::stateChanged, this, &MirrorWindow::onStateChanged);
     connect(m_session, &MirrorSession::frameReady, m_view, &MirrorView::setFrame);
@@ -112,12 +114,18 @@ QWidget *MirrorWindow::buildSideBar()
             {"camera.viewfinder", tr("Take Screenshot on the Phone"), [this] { pressKey(AKEYCODE_SYSRQ); }},
         },
     };
-    bool first = true;
+    // The bar is as wide as the phone screen (see updateBarWidth()): spread
+    // the buttons with stretches, a wider gap between groups.
+    v->setContentsMargins(10, 4, 10, 4);
+    bool firstGroup = true;
     for (const auto &group : groups) {
-        if (!first)
-            v->addSpacing(10);
-        first = false;
+        bool firstButton = true;
         for (const Spec &s : group) {
+            if (!firstButton || !firstGroup) {
+                v->addSpacing(firstButton ? 8 : 0);
+                v->addStretch(firstButton ? 2 : 1);
+            }
+            firstButton = false;
             auto *b = new Glass::Button(QString::fromLatin1(s.symbol), s.name, col);
             b->setToolTip(s.name);
             b->setFixedSize(36, 34);
@@ -129,6 +137,7 @@ QWidget *MirrorWindow::buildSideBar()
             });
             v->addWidget(b, 0, Qt::AlignVCenter);
         }
+        firstGroup = false;
     }
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
     return col;
@@ -302,7 +311,11 @@ void MirrorWindow::unlockClicked()
 {
     if (m_unlocking)
         return;
-    const QString saved = MacPlatform::readUnlockSecret(m_session->serial());
+    // Builds before serial+model keys stored the secret under the bare serial.
+    MacPlatform::deleteUnlockSecret(m_session->serial());
+    // Saved secrets are only replayed for this exact phone on a USB cable.
+    const QString key = m_session->unlockSecretKey();
+    const QString saved = key.isEmpty() ? QString() : MacPlatform::readUnlockSecret(key);
     const bool alt = QGuiApplication::keyboardModifiers() & Qt::AltModifier;
     if (!saved.isEmpty() && !alt)
         runUnlock(saved, true);
@@ -312,8 +325,8 @@ void MirrorWindow::unlockClicked()
 
 void MirrorWindow::askAndUnlock(const QString &error)
 {
-    const QString serial = m_session->serial();
-    const bool hasSaved = !MacPlatform::readUnlockSecret(serial).isEmpty();
+    const QString serial = m_session->unlockSecretKey();   // empty: never save (not on USB)
+    const bool hasSaved = !serial.isEmpty() && !MacPlatform::readUnlockSecret(serial).isEmpty();
     const QString name = m_session->deviceName().isEmpty() ? tr("the phone") : m_session->deviceName();
 
     QDialog dlg(this);
@@ -345,7 +358,8 @@ void MirrorWindow::askAndUnlock(const QString &error)
     field->setAttribute(Qt::WA_MacShowFocusRect, true);
     v->addWidget(field);
     auto *remember = new QCheckBox(tr("Remember in my Keychain for this phone"), &dlg);
-    remember->setChecked(true);
+    remember->setChecked(!serial.isEmpty());
+    remember->setVisible(!serial.isEmpty());
     remember->setToolTip(tr("Next time, one click on the lock button unlocks the phone."));
     v->addWidget(remember);
 
@@ -374,10 +388,12 @@ void MirrorWindow::askAndUnlock(const QString &error)
     }
     const QString secret = field->text();
     field->clear();
-    if (remember->isChecked())
-        MacPlatform::saveUnlockSecret(serial, secret);
-    else
-        MacPlatform::deleteUnlockSecret(serial);
+    if (!serial.isEmpty()) {
+        if (remember->isChecked())
+            MacPlatform::saveUnlockSecret(serial, secret);
+        else
+            MacPlatform::deleteUnlockSecret(serial);
+    }
     m_view->setFocus();
     runUnlock(secret, false);
 }
@@ -401,8 +417,8 @@ void MirrorWindow::runUnlock(const QString &secret, bool usedSaved)
         case R::Unlocked:
             self->m_view->showToast(tr("Phone unlocked"));
             break;
-        case R::Unverified:
-            self->m_view->showToast(tr("PIN entered on the phone"));
+        case R::Unknown:
+            self->m_view->showToast(tr("Could not confirm the lock screen. Unlock the phone by hand if needed."), 4000);
             break;
         case R::StillLocked:
             self->m_view->showToast(QString(), 1);
@@ -416,6 +432,20 @@ void MirrorWindow::runUnlock(const QString &secret, bool usedSaved)
     });
 }
 
+bool MirrorWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_view && event->type() == QEvent::Resize)
+        updateBarWidth();
+    return QWidget::eventFilter(watched, event);
+}
+
+void MirrorWindow::updateBarWidth()
+{
+    // Same width as the phone screen drawn above it, never narrower than the buttons.
+    const int screenW = qRound(m_view->screenRect().width());
+    m_side->setFixedWidth(qMax(m_side->minimumSizeHint().width(), screenW));
+}
+
 void MirrorWindow::onVideoSizeChanged(QSize size)
 {
     // Resize the window when mirroring starts and when the phone rotates.
@@ -424,6 +454,7 @@ void MirrorWindow::onVideoSizeChanged(QSize size)
     if (m_fittedFor.isEmpty() || landscape != wasLandscape)
         fitToVideo(size);
     m_fittedFor = size;
+    updateBarWidth();
     m_view->update();
 }
 
@@ -434,7 +465,7 @@ void MirrorWindow::fitToVideo(QSize size)
     QScreen *scr = screen() ? screen() : QGuiApplication::primaryScreen();
     const QRect avail = scr->availableGeometry();
     const qreal aspect = qreal(size.width()) / size.height();
-    qreal viewH = avail.height() * 0.85 - 2 * kViewMargin - kBarHeight;
+    qreal viewH = avail.height() * 0.85 - kViewMargin - kBarHeight;
     qreal viewW = viewH * aspect;
     const qreal maxW = avail.width() * 0.8 - 2 * kViewMargin;
     if (viewW > maxW) {
@@ -443,7 +474,7 @@ void MirrorWindow::fitToVideo(QSize size)
     }
     // The button bar may be wider than a narrow portrait screen: never narrower than it.
     const QSize win(qMax(qRound(viewW) + 2 * kViewMargin, minimumWidth()),
-                    qRound(viewH) + 2 * kViewMargin + kBarHeight);
+                    qRound(viewH) + kViewMargin + kBarHeight);
     const QPoint center = isVisible() ? geometry().center() : avail.center();
     QRect g(QPoint(0, 0), win);
     g.moveCenter(center);

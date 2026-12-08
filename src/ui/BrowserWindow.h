@@ -83,6 +83,7 @@ private:
     quint32 currentFolderId() const;
     QString storageName(quint32 storageId) const;
     void setChromeVisible(bool visible);
+    void updateWindowTitle();
     void showPlaceholder(const QString &symbol, const QString &title, const QString &body, bool retry);
 
     // results from the worker

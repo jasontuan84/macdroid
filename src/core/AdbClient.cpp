@@ -102,6 +102,8 @@ AdbClient::Devices AdbClient::parseDevices(const QByteArray &output)
         for (const QString &p : parts) {
             if (p.startsWith(QLatin1String("model:")))
                 d.model = p.mid(6).replace(QLatin1Char('_'), QLatin1Char(' '));
+            else if (p.startsWith(QLatin1String("usb:")))
+                d.usb = true;
         }
         list.append(d);
     }

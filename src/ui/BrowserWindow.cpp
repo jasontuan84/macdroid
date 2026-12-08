@@ -78,17 +78,10 @@ BrowserWindow::BrowserWindow(MtpWorker *worker, TransferManager *transfers, QWid
     , m_worker(worker)
     , m_transfers(transfers)
 {
-    setWindowTitle(QStringLiteral("MacDroid"));
+    // A standard macOS title bar (traffic lights + title), like the Screen
+    // Mirror window; the glass sidebar and toolbar sit below it.
     setUnifiedTitleAndToolBarOnMac(false);
-    setWindowFlag(Qt::ExpandedClientAreaHint, true);
-    setWindowFlag(Qt::NoTitleBarBackgroundHint, true);
-    // With ExpandedClientAreaHint the title bar becomes a 32 px "safe area"
-    // that Qt adds as a top contents margin by default. That pushed the whole
-    // UI down and left an empty strip owned by the QMainWindow, so presses in
-    // the title bar area never reached the sidebar/toolbar WindowMover and the
-    // window could not be dragged. The sidebar and toolbar already leave room
-    // for the traffic lights, so let the content fill the whole window.
-    setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+    updateWindowTitle();
     resize(1080, 770); // default size (Finder-like proportions)
     setMinimumSize(940, 500);
 
@@ -530,9 +523,16 @@ void BrowserWindow::showPlaceholder(const QString &symbol, const QString &title,
     m_emptyLabel->hide();
 }
 
+void BrowserWindow::updateWindowTitle()
+{
+    setWindowTitle(m_connected && !m_device.name.isEmpty() ? tr("%1 · Phone Browser").arg(m_device.name)
+                                                           : tr("Phone Browser"));
+}
+
 void BrowserWindow::setNoDevice()
 {
     m_connected = false;
+    updateWindowTitle();
     m_device = {};
     m_loc = {};
     m_backStack.clear();
@@ -555,6 +555,7 @@ void BrowserWindow::setAttention(const QString &message, bool heldByImageCapture
     m_heldByImageCapture = heldByImageCapture;
     m_phRetry->setText(heldByImageCapture ? tr("Release Phone") : tr("Try Again"));
     m_connected = false;
+    updateWindowTitle();
     m_model->clear();
     m_title->setText(QStringLiteral("MacDroid"));
     m_sidebar->clearDevice(tr("Waiting for permission"));
@@ -576,6 +577,7 @@ void BrowserWindow::setDevice(const mtp::DeviceInfo &info)
     const bool sameDevice = m_connected && info.serial == m_device.serial;
     m_device = info;
     m_connected = true;
+    updateWindowTitle();
     m_sidebar->setDevice(info);
     setChromeVisible(true);
     m_stack->setCurrentIndex(Settings::viewMode() == 1 ? GridPage : ListPage);
@@ -614,6 +616,7 @@ void BrowserWindow::loadDemo(int viewMode)
     info.storages = {mtp::Storage{1, QStringLiteral("Internal shared storage"), 128000000000LL, 41000000000LL, false}};
     m_device = info;
     m_connected = true;
+    updateWindowTitle();
     m_sidebar->setDevice(info);
     setChromeVisible(true);
     m_sidebar->setFavorites(1, {"DCIM", "Download", "Pictures", "Documents", "Movies", "Music"});
@@ -692,7 +695,6 @@ void BrowserWindow::navigate(const Location &loc, bool recordHistory)
     m_search->clear();
     m_model->setEntries(loc.storageId, currentFolderId(), {});
     m_title->setText(loc.path.last().name);
-    setWindowTitle(loc.path.last().name);
     m_sidebar->setCurrent(loc.storageId, loc.path.size() > 1 ? loc.path.at(1).name : QString(), loc.path.size() == 1);
     updateBreadcrumb();
     updateActions();

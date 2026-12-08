@@ -264,10 +264,7 @@ void styleBrowserWindow(QWidget *window)
     NSWindow *win = view.window;
     if (!win)
         return;
-    // Qt's ExpandedClientAreaHint already extends content under the title bar;
-    // hide the title text so the floating sidebar and toolbar own that space.
-    win.titleVisibility = NSWindowTitleHidden;
-    win.titlebarAppearsTransparent = YES;
+    // Standard title bar (title + traffic lights); just no window tabs.
     win.tabbingMode = NSWindowTabbingModeDisallowed;
 }
 

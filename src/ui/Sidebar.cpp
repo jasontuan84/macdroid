@@ -119,11 +119,12 @@ Sidebar::Sidebar(QWidget *parent)
     : QWidget(parent)
 {
     setFixedWidth(236);
-    // Empty sidebar space acts as title bar; double-click only next to the traffic lights.
-    Glass::WindowMover::install(this, 44);
+    // Empty sidebar space drags the window (no double-click zoom: the real
+    // title bar above handles that).
+    Glass::WindowMover::install(this, 0);
     setAttribute(Qt::WA_TranslucentBackground);
     auto *root = new QVBoxLayout(this);
-    root->setContentsMargins(10, 44, 10, 10); // top: room for the traffic lights
+    root->setContentsMargins(10, 12, 10, 10);
     root->setSpacing(0);
 
     root->addWidget(sectionLabel(tr("Device"), this));

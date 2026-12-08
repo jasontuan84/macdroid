@@ -219,6 +219,14 @@
         <translation>Thu nhỏ</translation>
     </message>
     <message>
+        <source>%1 · Phone Browser</source>
+        <translation>%1 · Trình duyệt điện thoại</translation>
+    </message>
+    <message>
+        <source>Phone Browser</source>
+        <translation>Trình duyệt điện thoại</translation>
+    </message>
+    <message>
         <source>No device connected</source>
         <translation>Chưa kết nối thiết bị</translation>
     </message>
@@ -628,8 +636,8 @@
         <translation>Đã mở khóa điện thoại</translation>
     </message>
     <message>
-        <source>PIN entered on the phone</source>
-        <translation>Đã nhập mã PIN trên điện thoại</translation>
+        <source>Could not confirm the lock screen. Unlock the phone by hand if needed.</source>
+        <translation>Không xác nhận được màn hình khóa. Hãy tự mở khóa điện thoại nếu cần.</translation>
     </message>
     <message>
         <source>The saved PIN did not unlock the phone. Enter it again.</source>

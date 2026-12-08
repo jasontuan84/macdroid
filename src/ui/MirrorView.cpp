@@ -138,7 +138,8 @@ QRectF MirrorView::screenRect() const
     QSizeF src = m_session->videoSize();
     if (src.isEmpty())
         src = m_frame.size();
-    const QRectF area = QRectF(rect()).adjusted(12, 12, -12, -12);
+    // No bottom inset: the button bar sits right below the screen.
+    const QRectF area = QRectF(rect()).adjusted(12, 12, -12, 0);
     if (src.isEmpty() || area.isEmpty())
         return area;
     const QSizeF fitted = src.scaled(area.size(), Qt::KeepAspectRatio);

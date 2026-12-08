@@ -168,6 +168,8 @@ void MirrorSession::start(const QString &preferredSerial, int maxSize)
         }
         m_serial = chosen->serial;
         m_deviceName = chosen->model;
+        m_adbModel = chosen->model;
+        m_usbTransport = chosen->usb;
         pushServer();
     });
 }
@@ -646,22 +648,46 @@ void MirrorSession::after(int ms, std::function<void()> fn)
     });
 }
 
-void MirrorSession::queryLockState(std::function<void(bool, bool, bool)> done)
+QString MirrorSession::unlockSecretKey() const
 {
-    // Both lines exist on Android 10-16: "mWakefulness=Awake|Asleep|Dozing|Dreaming"
-    // (dumpsys power) and "isKeyguardShowing=true|false" (dumpsys window).
+    if (!m_usbTransport || m_serial.isEmpty() || m_serial.contains(QLatin1Char(':')))
+        return {};
+    return m_serial + QLatin1Char('|') + m_adbModel;
+}
+
+void MirrorSession::queryLockState(std::function<void(const LockState &)> done)
+{
+    // These lines exist on Android 10-16: "mWakefulness=Awake|Asleep|Dozing|Dreaming"
+    // (dumpsys power), "isKeyguardShowing=true|false" and "mKeyguardOccluded=..."
+    // (dumpsys window).
     const QString cmd = QStringLiteral("dumpsys power | grep -m1 mWakefulness=; "
-                                       "dumpsys window | grep -m1 isKeyguardShowing=");
+                                       "dumpsys window | grep -m1 isKeyguardShowing=; "
+                                       "dumpsys window | grep -m1 mKeyguardOccluded=");
     m_adb->run({QStringLiteral("-s"), m_serial, QStringLiteral("shell"), cmd},
                [done](const AdbClient::Result &r) {
         const QString out = QString::fromUtf8(r.out);
-        const int w = int(out.indexOf(QLatin1String("mWakefulness=")));
-        const int k = int(out.indexOf(QLatin1String("isKeyguardShowing=")));
-        if (!r.started || w < 0 || k < 0)
-            return done(false, false, false);
-        const bool awake = out.mid(w + 13, 5) == QLatin1String("Awake");
-        const bool locked = out.mid(k + 18, 4) == QLatin1String("true");
-        done(true, awake, locked);
+        // Value of `key` (up to the next whitespace), or empty if missing.
+        auto value = [&out](QLatin1StringView key) {
+            const qsizetype i = out.indexOf(key);
+            if (i < 0)
+                return QString();
+            qsizetype j = i + key.size();
+            qsizetype e = j;
+            while (e < out.size() && !out.at(e).isSpace())
+                ++e;
+            return out.mid(j, e - j);
+        };
+        const QString wake = value(QLatin1StringView("mWakefulness="));
+        const QString keyguard = value(QLatin1StringView("isKeyguardShowing="));
+        const QString occluded = value(QLatin1StringView("mKeyguardOccluded="));
+        LockState st;
+        st.known = r.started && !wake.isEmpty()
+            && (keyguard == QLatin1String("true") || keyguard == QLatin1String("false"))
+            && (occluded == QLatin1String("true") || occluded == QLatin1String("false"));
+        st.awake = wake == QLatin1String("Awake");
+        st.locked = keyguard == QLatin1String("true");
+        st.occluded = occluded == QLatin1String("true");
+        done(st);
     }, 5000);
 }
 
@@ -672,21 +698,32 @@ void MirrorSession::unlock(const QString &secret, std::function<void(UnlockResul
     if (!canControl() || m_videoSize.isEmpty())
         return done(UnlockResult::NotConnected);
 
-    const int gen = m_generation;
-    queryLockState([this, gen, secret, done](bool known, bool awake, bool locked) {
-        if (gen != m_generation || !canControl())
-            return done(UnlockResult::NotConnected);
-        if (known && awake && !locked)
+    // Runs `fn` with a fresh lock state, or reports NotConnected if the
+    // session changed meanwhile.
+    auto check = [this](std::function<void(UnlockResult)> done, std::function<void(const LockState &)> fn) {
+        const int gen = m_generation;
+        queryLockState([this, gen, done, fn](const LockState &st) {
+            if (gen != m_generation || !canControl())
+                return done(UnlockResult::NotConnected);
+            fn(st);
+        });
+    };
+
+    check(done, [this, secret, done, check](const LockState &st) {
+        // Fail closed: without a reliable reading, never type the secret.
+        if (!st.known)
+            return done(UnlockResult::Unknown);
+        if (st.awake && !st.locked)
             return done(UnlockResult::AlreadyUnlocked);
 
         // 1. Screen on.
         injectKeycode(KeyDown, AKEYCODE_WAKEUP);
         injectKeycode(KeyUp, AKEYCODE_WAKEUP);
-        if (known && !locked)
+        if (!st.locked)
             return after(600, [done] { done(UnlockResult::Unlocked); }); // no lock screen (or Smart Lock)
 
         // 2. Swipe up from the bottom to bring up the PIN pad.
-        after(700, [this, secret, done, known] {
+        after(700, [this, secret, done, check] {
             const int x = m_videoSize.width() / 2;
             const int y0 = m_videoSize.height() * 85 / 100;
             const int y1 = m_videoSize.height() * 30 / 100;
@@ -698,22 +735,29 @@ void MirrorSession::unlock(const QString &secret, std::function<void(UnlockResul
                                 {x, y0 + (y1 - y0) * i / steps}, i < steps ? 1.0f : 0.0f);
                 });
             }
-            // 3. Type the secret (always as key events: the lock screen does
-            //    not accept a clipboard paste), then Enter.
-            after(steps * 18 + 800, [this, secret, done, known] {
-                injectText(secret);
-                after(250, [this, done, known] {
-                    injectKeycode(KeyDown, AKEYCODE_ENTER);
-                    injectKeycode(KeyUp, AKEYCODE_ENTER);
-                    // 4. Check the result.
-                    after(1300, [this, done, known] {
-                        const int gen2 = m_generation;
-                        queryLockState([this, gen2, done, known](bool ok, bool, bool stillLocked) {
-                            if (gen2 != m_generation)
-                                return done(UnlockResult::NotConnected);
-                            if (!ok || !known)
-                                return done(UnlockResult::Unverified);
-                            done(stillLocked ? UnlockResult::StillLocked : UnlockResult::Unlocked);
+            // 3. Check again right before typing: the swipe may have
+            //    dismissed a lock screen without PIN, or something else may
+            //    now have the focus. Type only into a visible lock screen.
+            after(steps * 18 + 800, [this, secret, done, check] {
+                check(done, [this, secret, done, check](const LockState &st) {
+                    if (!st.known || !st.awake)
+                        return done(UnlockResult::Unknown);
+                    if (!st.locked)
+                        return done(UnlockResult::Unlocked);   // swipe was enough
+                    if (!st.readyForSecret())
+                        return done(UnlockResult::Unknown);    // lock screen covered
+                    // Key events only: the lock screen does not accept a paste.
+                    injectText(secret);
+                    after(250, [this, done, check] {
+                        injectKeycode(KeyDown, AKEYCODE_ENTER);
+                        injectKeycode(KeyUp, AKEYCODE_ENTER);
+                        // 4. Result.
+                        after(1300, [done, check] {
+                            check(done, [done](const LockState &st) {
+                                if (!st.known)
+                                    return done(UnlockResult::Unknown);
+                                done(st.locked ? UnlockResult::StillLocked : UnlockResult::Unlocked);
+                            });
                         });
                     });
                 });

@@ -19,7 +19,7 @@ namespace MacPlatform {
 // ---- application / window
 void setDockIconVisible(bool visible);
 void activateApp();
-void styleBrowserWindow(QWidget *window);
+void styleBrowserWindow(QWidget *window);   // disables window tabs
 // Starts a native window move from the current single-click mouse-down or
 // drag event (title bar behaviour). Returns false if AppKit could not start it.
 bool startWindowDrag(QWidget *widget);

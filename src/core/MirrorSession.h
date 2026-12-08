@@ -59,6 +59,10 @@ public:
     QString detail() const { return m_detail; }
     QString deviceName() const { return m_deviceName; }
     QString serial() const { return m_serial; }
+    // Keychain account for this phone's unlock secret: serial + model, and
+    // only for a phone on a USB cable. Empty means "never use a saved secret"
+    // (ADB over the network, where any host could claim the serial).
+    QString unlockSecretKey() const;
     QSize videoSize() const { return m_videoSize; }
     bool canControl() const { return m_state == State::Streaming && m_control; }
 
@@ -79,8 +83,11 @@ public:
     // Unlocks the phone with its PIN or password: wakes the screen, swipes
     // up to the PIN pad and types `secret` + Enter. Android hides the PIN pad
     // from the mirror (secure window), but input still reaches it.
-    // The secret is only sent over the control socket, never logged.
-    enum class UnlockResult { AlreadyUnlocked, Unlocked, StillLocked, Unverified, NotConnected };
+    // The secret is only sent over the control socket, never logged. It is
+    // typed only after a fresh check shows a lock screen that is awake,
+    // showing and not covered by another window; otherwise unlock() stops
+    // (fail closed) and reports Unknown.
+    enum class UnlockResult { AlreadyUnlocked, Unlocked, StillLocked, Unknown, NotConnected };
     void unlock(const QString &secret, std::function<void(UnlockResult)> done);
 
 signals:
@@ -102,8 +109,14 @@ private:
     bool parseVideo();
     void sendControl(const QByteArray &msg);
     void cleanupConnection();
-    // Screen and lock state read with dumpsys; `known` is false if it could not be parsed.
-    void queryLockState(std::function<void(bool known, bool awake, bool locked)> done);
+    struct LockState {
+        bool known = false;     // false: dumpsys output could not be parsed
+        bool awake = false;     // mWakefulness=Awake
+        bool locked = false;    // isKeyguardShowing=true
+        bool occluded = false;  // mKeyguardOccluded=true (an app covers the lock screen)
+        bool readyForSecret() const { return known && awake && locked && !occluded; }
+    };
+    void queryLockState(std::function<void(const LockState &)> done);
     void after(int ms, std::function<void()> fn);
 
     AdbClient *m_adb;
@@ -114,6 +127,8 @@ private:
 
     QString m_serial;
     QString m_deviceName;
+    QString m_adbModel;
+    bool m_usbTransport = false;
     int m_maxSize = 1920;
     quint32 m_scid = 0;
     quint16 m_port = 0;

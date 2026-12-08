@@ -17,6 +17,7 @@ public:
         QString serial;
         QString state;   // "device", "unauthorized", "offline", ...
         QString model;   // from `adb devices -l`, may be empty
+        bool usb = false; // connected by cable (not ADB over Wi-Fi / TCP)
         bool ready() const { return state == QLatin1String("device"); }
     };
     using Devices = QVector<Device>;

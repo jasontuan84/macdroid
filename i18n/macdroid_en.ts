@@ -219,6 +219,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>%1 · Phone Browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Phone Browser</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No device connected</source>
         <translation type="unfinished"></translation>
     </message>
@@ -632,7 +640,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>PIN entered on the phone</source>
+        <source>Could not confirm the lock screen. Unlock the phone by hand if needed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
