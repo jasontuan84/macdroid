@@ -50,6 +50,7 @@ signals:
     void retryRequested();
     void releaseRequested();
     void ejectRequested();
+    void mirrorRequested();
 
 protected:
     void closeEvent(QCloseEvent *e) override;
@@ -152,6 +153,7 @@ private:
     Glass::Button *m_newFolderBtn;
     Glass::Button *m_copyToMacBtn;
     Glass::Button *m_deleteBtn;
+    Glass::Button *m_mirrorBtn;
     Glass::ProgressButton *m_progressBtn;
     Glass::SearchField *m_search;
 

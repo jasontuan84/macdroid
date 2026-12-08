@@ -83,6 +83,14 @@
         <translation>Xóa</translation>
     </message>
     <message>
+        <source>Mirror Phone Screen</source>
+        <translation>Phản chiếu màn hình điện thoại</translation>
+    </message>
+    <message>
+        <source>Mirror Phone Screen (⇧⌘M)</source>
+        <translation>Phản chiếu màn hình điện thoại (⇧⌘M)</translation>
+    </message>
+    <message>
         <source>Transfers</source>
         <translation>Truyền tệp</translation>
     </message>
@@ -427,6 +435,144 @@
     </message>
 </context>
 <context>
+    <name>MirrorSession</name>
+    <message>
+        <source>scrcpy-server is missing from the app bundle (%1).</source>
+        <translation>Thiếu scrcpy-server trong gói ứng dụng (%1).</translation>
+    </message>
+    <message>
+        <source>Could not copy the mirror service to the phone: %1</source>
+        <translation>Không thể chép dịch vụ phản chiếu vào điện thoại: %1</translation>
+    </message>
+    <message>
+        <source>Could not open a connection to the phone: %1</source>
+        <translation>Không thể mở kết nối tới điện thoại: %1</translation>
+    </message>
+    <message>
+        <source>The mirror service on the phone did not answer.</source>
+        <translation>Dịch vụ phản chiếu trên điện thoại không phản hồi.</translation>
+    </message>
+    <message>
+        <source>The video stream from the phone could not be read.</source>
+        <translation>Không thể đọc luồng video từ điện thoại.</translation>
+    </message>
+</context>
+<context>
+    <name>MirrorWindow</name>
+    <message>
+        <source>Screen Mirror</source>
+        <translation>Phản chiếu màn hình</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Quay lại</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Màn hình chính</translation>
+    </message>
+    <message>
+        <source>Recent Apps</source>
+        <translation>Ứng dụng gần đây</translation>
+    </message>
+    <message>
+        <source>Volume Up</source>
+        <translation>Tăng âm lượng</translation>
+    </message>
+    <message>
+        <source>Volume Down</source>
+        <translation>Giảm âm lượng</translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation>Nguồn</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Thông báo</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation>Xoay</translation>
+    </message>
+    <message>
+        <source>Take Screenshot on the Phone</source>
+        <translation>Chụp màn hình trên điện thoại</translation>
+    </message>
+    <message>
+        <source>Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back.</source>
+        <translation>Bấm và kéo để vuốt. Giữ ⌥ khi kéo để chụm hai ngón. Bấm chuột phải để quay lại.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Thử lại</translation>
+    </message>
+    <message>
+        <source>%1 · Screen Mirror</source>
+        <translation>%1 · Phản chiếu màn hình</translation>
+    </message>
+    <message>
+        <source>Connecting to the phone…</source>
+        <translation>Đang kết nối với điện thoại…</translation>
+    </message>
+    <message>
+        <source>Android Platform Tools needed</source>
+        <translation>Cần cài Android Platform Tools</translation>
+    </message>
+    <message>
+        <source>Screen Mirror uses &lt;b&gt;adb&lt;/b&gt; from the Android SDK Platform Tools. Install them, then click Try Again:&lt;br&gt;&lt;br&gt;&lt;code&gt;brew install --cask android-platform-tools&lt;/code&gt;&lt;br&gt;&lt;br&gt;Android Studio also installs them.</source>
+        <translation>Phản chiếu màn hình dùng &lt;b&gt;adb&lt;/b&gt; trong Android SDK Platform Tools. Hãy cài đặt rồi bấm Thử lại:&lt;br&gt;&lt;br&gt;&lt;code&gt;brew install --cask android-platform-tools&lt;/code&gt;&lt;br&gt;&lt;br&gt;Android Studio cũng cài sẵn công cụ này.</translation>
+    </message>
+    <message>
+        <source>Turn on USB debugging</source>
+        <translation>Bật gỡ lỗi USB</translation>
+    </message>
+    <message>
+        <source>Screen Mirror needs USB debugging. File transfer alone is not enough.</source>
+        <translation>Phản chiếu màn hình cần bật gỡ lỗi USB (USB debugging). Chỉ bật Truyền tệp là chưa đủ.</translation>
+    </message>
+    <message>
+        <source>On the phone, open &lt;b&gt;Settings › About phone&lt;/b&gt; and tap &lt;b&gt;Build number&lt;/b&gt; seven times.</source>
+        <translation>Trên điện thoại, mở &lt;b&gt;Cài đặt › Giới thiệu về điện thoại&lt;/b&gt; và chạm vào &lt;b&gt;Số hiệu bản dựng&lt;/b&gt; bảy lần.</translation>
+    </message>
+    <message>
+        <source>Open &lt;b&gt;Settings › System › Developer options&lt;/b&gt; and turn on &lt;b&gt;USB debugging&lt;/b&gt;.</source>
+        <translation>Mở &lt;b&gt;Cài đặt › Hệ thống › Tùy chọn nhà phát triển&lt;/b&gt; và bật &lt;b&gt;Gỡ lỗi USB&lt;/b&gt;.</translation>
+    </message>
+    <message>
+        <source>Connect the phone with a USB cable and tap &lt;b&gt;Allow&lt;/b&gt; on the phone.</source>
+        <translation>Kết nối điện thoại bằng cáp USB và chạm &lt;b&gt;Cho phép&lt;/b&gt; trên điện thoại.</translation>
+    </message>
+    <message>
+        <source>Allow USB debugging on the phone</source>
+        <translation>Cho phép gỡ lỗi USB trên điện thoại</translation>
+    </message>
+    <message>
+        <source>Unlock the phone and tap &lt;b&gt;Allow&lt;/b&gt; in the &lt;i&gt;Allow USB debugging?&lt;/i&gt; dialog. Select &lt;i&gt;Always allow from this computer&lt;/i&gt; to skip this step next time.&lt;br&gt;&lt;br&gt;If the dialog does not appear, unplug the phone and plug it in again.</source>
+        <translation>Mở khóa điện thoại và chạm &lt;b&gt;Cho phép&lt;/b&gt; trong hộp thoại &lt;i&gt;Cho phép gỡ lỗi USB?&lt;/i&gt;. Chọn &lt;i&gt;Luôn cho phép từ máy tính này&lt;/i&gt; để lần sau không phải làm lại bước này.&lt;br&gt;&lt;br&gt;Nếu hộp thoại không hiện ra, hãy rút cáp rồi cắm lại.</translation>
+    </message>
+    <message>
+        <source>The phone is not responding</source>
+        <translation>Điện thoại không phản hồi</translation>
+    </message>
+    <message>
+        <source>Unplug the phone and plug it in again. If that does not help, turn USB debugging off and on again in Developer options.</source>
+        <translation>Rút cáp điện thoại rồi cắm lại. Nếu vẫn không được, hãy tắt rồi bật lại Gỡ lỗi USB trong Tùy chọn nhà phát triển.</translation>
+    </message>
+    <message>
+        <source>Screen Mirror could not start</source>
+        <translation>Không thể bắt đầu phản chiếu màn hình</translation>
+    </message>
+    <message>
+        <source>The phone was disconnected</source>
+        <translation>Điện thoại đã ngắt kết nối</translation>
+    </message>
+    <message>
+        <source>Connect the phone again and click Try Again.</source>
+        <translation>Kết nối lại điện thoại và bấm Thử lại.</translation>
+    </message>
+</context>
+<context>
     <name>MtpWorker</name>
     <message>
         <source>Unlock your phone to allow access to its files.</source>
@@ -745,6 +891,10 @@
     <message>
         <source>Eject &quot;%1&quot;</source>
         <translation>Ngắt kết nối &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Mirror Phone Screen…</source>
+        <translation>Phản chiếu màn hình điện thoại…</translation>
     </message>
     <message>
         <source>Quit MacDroid</source>

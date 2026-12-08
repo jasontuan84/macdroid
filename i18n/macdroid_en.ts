@@ -83,6 +83,14 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Mirror Phone Screen</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mirror Phone Screen (⇧⌘M)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Transfers</source>
         <translation type="unfinished"></translation>
     </message>
@@ -431,6 +439,144 @@
     </message>
 </context>
 <context>
+    <name>MirrorSession</name>
+    <message>
+        <source>scrcpy-server is missing from the app bundle (%1).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not copy the mirror service to the phone: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Could not open a connection to the phone: %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The mirror service on the phone did not answer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The video stream from the phone could not be read.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>MirrorWindow</name>
+    <message>
+        <source>Screen Mirror</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Recent Apps</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Volume Up</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Volume Down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Power</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Take Screenshot on the Phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>%1 · Screen Mirror</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connecting to the phone…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Android Platform Tools needed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen Mirror uses &lt;b&gt;adb&lt;/b&gt; from the Android SDK Platform Tools. Install them, then click Try Again:&lt;br&gt;&lt;br&gt;&lt;code&gt;brew install --cask android-platform-tools&lt;/code&gt;&lt;br&gt;&lt;br&gt;Android Studio also installs them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Turn on USB debugging</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen Mirror needs USB debugging. File transfer alone is not enough.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>On the phone, open &lt;b&gt;Settings › About phone&lt;/b&gt; and tap &lt;b&gt;Build number&lt;/b&gt; seven times.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Open &lt;b&gt;Settings › System › Developer options&lt;/b&gt; and turn on &lt;b&gt;USB debugging&lt;/b&gt;.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect the phone with a USB cable and tap &lt;b&gt;Allow&lt;/b&gt; on the phone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Allow USB debugging on the phone</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlock the phone and tap &lt;b&gt;Allow&lt;/b&gt; in the &lt;i&gt;Allow USB debugging?&lt;/i&gt; dialog. Select &lt;i&gt;Always allow from this computer&lt;/i&gt; to skip this step next time.&lt;br&gt;&lt;br&gt;If the dialog does not appear, unplug the phone and plug it in again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The phone is not responding</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unplug the phone and plug it in again. If that does not help, turn USB debugging off and on again in Developer options.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Screen Mirror could not start</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The phone was disconnected</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Connect the phone again and click Try Again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>MtpWorker</name>
     <message>
         <source>Unlock your phone to allow access to its files.</source>
@@ -755,6 +901,10 @@
     </message>
     <message>
         <source>Eject &quot;%1&quot;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Mirror Phone Screen…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

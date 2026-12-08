@@ -6,6 +6,7 @@
 #include "core/UsbMonitor.h"
 #include "platform/MacPlatform.h"
 #include "ui/BrowserWindow.h"
+#include "ui/MirrorWindow.h"
 #include "ui/TrayController.h"
 
 #include <QApplication>
@@ -32,6 +33,8 @@ AppController::AppController(QObject *parent)
         if (m_usb->androidDevices().isEmpty())
             m_ejected = false; // unplugged: a new plug-in connects again
         scheduleRescan();
+        if (m_mirror)
+            m_mirror->usbDevicesChanged();
     });
 
     connect(m_worker, &MtpWorker::deviceOpened, this, [this](const mtp::DeviceInfo &info) {
@@ -67,6 +70,8 @@ AppController::AppController(QObject *parent)
     });
 
     connect(m_tray, &TrayController::openBrowserRequested, this, &AppController::showBrowser);
+    connect(m_tray, &TrayController::mirrorRequested, this, &AppController::showMirror);
+    connect(m_browser, &BrowserWindow::mirrorRequested, this, &AppController::showMirror);
     connect(m_tray, &TrayController::openPathRequested, this, [this](const QStringList &parts) {
         showBrowser();
         m_browser->openPath(parts);
@@ -79,7 +84,7 @@ AppController::AppController(QObject *parent)
     connect(m_tray, &TrayController::ejectRequested, this, &AppController::eject);
     connect(m_tray, &TrayController::quitRequested, this, &AppController::quit);
 
-    connect(m_browser, &BrowserWindow::windowHidden, this, [] { MacPlatform::setDockIconVisible(false); });
+    connect(m_browser, &BrowserWindow::windowHidden, this, &AppController::updateDockIcon);
     connect(m_browser, &BrowserWindow::retryRequested, this, &AppController::retry);
     connect(m_browser, &BrowserWindow::releaseRequested, this, [this] {
         m_ejected = false;
@@ -98,6 +103,7 @@ AppController::AppController(QObject *parent)
 AppController::~AppController()
 {
     m_worker->stop();
+    delete m_mirror;
     delete m_browser;
 }
 
@@ -116,6 +122,26 @@ void AppController::showBrowser()
     m_browser->raise();
     m_browser->activateWindow();
     MacPlatform::activateApp();
+}
+
+void AppController::showMirror()
+{
+    if (!m_mirror) {
+        m_mirror = new MirrorWindow();
+        connect(m_mirror, &MirrorWindow::windowHidden, this, &AppController::updateDockIcon);
+    }
+    // ADB serials usually match the MTP serial: prefer the phone being browsed.
+    m_mirror->setPreferredSerial(m_lastSerial);
+    MacPlatform::setDockIconVisible(true);
+    m_mirror->showAndStart();
+    MacPlatform::activateApp();
+}
+
+void AppController::updateDockIcon()
+{
+    // A menu bar app: show the Dock icon only while one of its windows is open.
+    const bool anyVisible = m_browser->isVisible() || (m_mirror && m_mirror->isVisible());
+    MacPlatform::setDockIconVisible(anyVisible);
 }
 
 void AppController::scheduleRescan(int delayMs)

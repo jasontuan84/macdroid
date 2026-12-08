@@ -8,6 +8,27 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Email: jasontuan.dev@gmail.com
 - Website: https://tuanquynh.com
 
+## [Unreleased]
+
+### Added
+
+- **Screen Mirror**: see and control the phone screen from the Mac over USB.
+  Open it from the menu bar (*Mirror Phone Screen…*, ⇧⌘M) or the new phone
+  button in the browser toolbar.
+  - Live screen with hardware H.264 decoding (VideoToolbox); the window follows
+    the phone's aspect ratio and rotation.
+  - Mouse as a finger: click to tap, drag to swipe, ⌥-drag to pinch, scroll to
+    scroll, right-click for Back, middle-click for Home.
+  - Keyboard typing, including macOS input methods such as Vietnamese Telex.
+    ⌘C / ⌘X / ⌘V copy, cut and paste between the Mac and the phone.
+  - Buttons for Back, Home, Recent Apps, volume, power, notifications, rotate
+    and screenshot.
+  - Step-by-step help when USB debugging is off or not yet allowed; the window
+    connects as soon as the phone is ready.
+  - Uses ADB and the unmodified scrcpy-server 5.0.1 (Apache 2.0, in
+    `third_party/scrcpy`), pushed to `/data/local/tmp` while mirroring. No app
+    is installed on the phone.
+
 ## [1.0.2] - 2026-11-25
 
 ### Fixed

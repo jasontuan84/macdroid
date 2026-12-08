@@ -1,0 +1,124 @@
+#pragma once
+
+#include <QByteArray>
+#include <QImage>
+#include <QObject>
+#include <QPoint>
+#include <QSize>
+#include <QString>
+
+#include <atomic>
+#include <memory>
+
+class AdbClient;
+class H264Decoder;
+class QProcess;
+class QTcpSocket;
+
+// One Screen Mirror connection to a phone over ADB, speaking the scrcpy
+// protocol (see third_party/scrcpy/README.md):
+//   1. push scrcpy-server to /data/local/tmp and start it with app_process,
+//   2. `adb forward` a local TCP port to the server's abstract socket,
+//   3. socket 1 = H.264 video (decoded with VideoToolbox), socket 2 = control
+//      messages (touch, scroll, keys, text, clipboard) in both directions.
+// Lives on the main thread; frames are delivered there too.
+class MirrorSession : public QObject
+{
+    Q_OBJECT
+public:
+    enum class State { Idle, Starting, Streaming, Failed };
+    enum class Problem {
+        None,
+        AdbMissing,       // adb not installed
+        NoDevice,         // no phone with USB debugging visible to adb
+        Unauthorized,     // phone has not accepted this Mac yet
+        Offline,          // adb sees the phone but cannot talk to it
+        ServerFailed,     // push / start of scrcpy-server failed
+        Disconnected,     // stream ended (unplugged, phone locked down, ...)
+    };
+
+    // Android constants used by the control protocol.
+    enum KeyAction { KeyDown = 0, KeyUp = 1 };
+    enum MotionAction { MotionDown = 0, MotionUp = 1, MotionMove = 2 };
+    static constexpr quint64 kPointerGenericFinger = quint64(-2);
+    static constexpr quint64 kPointerVirtualFinger = quint64(-3);
+
+    explicit MirrorSession(QObject *parent = nullptr);
+    ~MirrorSession() override;
+
+    static const char *serverVersion();
+
+    // Starts mirroring the phone with `preferredSerial` if adb sees it, else
+    // the first authorised phone. `maxSize` limits the longest video side.
+    void start(const QString &preferredSerial = {}, int maxSize = 1920);
+    void stop();
+
+    State state() const { return m_state; }
+    Problem problem() const { return m_problem; }
+    QString detail() const { return m_detail; }
+    QString deviceName() const { return m_deviceName; }
+    QSize videoSize() const { return m_videoSize; }
+    bool canControl() const { return m_state == State::Streaming && m_control; }
+
+    // ---- input (coordinates are in video pixels, see videoSize())
+    void injectTouch(MotionAction action, quint64 pointerId, QPoint pos, float pressure);
+    void injectScroll(QPoint pos, float hscroll, float vscroll);
+    void injectKeycode(KeyAction action, int keycode, int repeat = 0, int metaState = 0);
+    void injectText(const QString &text);              // ASCII only on most phones
+    void setClipboard(const QString &text, bool paste); // works for any Unicode text
+    void requestClipboard(bool cut);                   // answer: clipboardReceived()
+    void backOrScreenOn(KeyAction action);
+    void expandNotificationPanel();
+    void expandSettingsPanel();
+    void collapsePanels();
+    void rotateDevice();
+    void setDisplayPower(bool on);
+
+signals:
+    void stateChanged();
+    void frameReady(const QImage &frame);
+    void videoSizeChanged(QSize size);
+    void clipboardReceived(const QString &text);
+
+private:
+    void setState(State s, Problem p = Problem::None, const QString &detail = {});
+    void fail(Problem p, const QString &detail);
+    void pushServer();
+    void forwardPort();
+    void startServer();
+    void connectVideo();
+    void connectControl();
+    void onVideoData();
+    void onControlData();
+    bool parseVideo();
+    void sendControl(const QByteArray &msg);
+    void cleanupConnection();
+
+    AdbClient *m_adb;
+    State m_state = State::Idle;
+    Problem m_problem = Problem::None;
+    QString m_detail;
+    int m_generation = 0;   // bumps on every start/stop: stale callbacks bail out
+
+    QString m_serial;
+    QString m_deviceName;
+    int m_maxSize = 1920;
+    quint32 m_scid = 0;
+    quint16 m_port = 0;
+    int m_connectAttempts = 0;
+    QProcess *m_server = nullptr;
+    QByteArray m_serverLog;
+    QTcpSocket *m_video = nullptr;
+    QTcpSocket *m_control = nullptr;
+
+    // video stream parser
+    enum class Stage { Dummy, DeviceMeta, CodecId, Header, Payload };
+    Stage m_stage = Stage::Dummy;
+    QByteArray m_buf;
+    quint64 m_ptsFlags = 0;
+    quint32 m_payloadSize = 0;
+    QSize m_videoSize;
+    std::unique_ptr<H264Decoder> m_decoder;
+    std::shared_ptr<std::atomic<int>> m_pendingFrames;
+    QByteArray m_controlIn;
+};

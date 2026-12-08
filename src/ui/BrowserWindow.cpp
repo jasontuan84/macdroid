@@ -312,6 +312,13 @@ QWidget *BrowserWindow::buildToolbar()
     connect(m_deleteBtn, &QAbstractButton::clicked, this, &BrowserWindow::deleteSelection);
     h->addWidget(actions);
 
+    m_mirrorBtn = new Glass::Button(QStringLiteral("smartphone"), tr("Mirror Phone Screen"), bar);
+    m_mirrorBtn->setStandalone(true);
+    m_mirrorBtn->setToolTip(tr("Mirror Phone Screen (⇧⌘M)"));
+    m_mirrorBtn->setFixedSize(40, 34);
+    connect(m_mirrorBtn, &QAbstractButton::clicked, this, &BrowserWindow::mirrorRequested);
+    h->addWidget(m_mirrorBtn);
+
     m_progressBtn = new Glass::ProgressButton(bar);
     m_progressBtn->setToolTip(tr("Transfers"));
     m_progressBtn->setAccessibleName(tr("Transfers"));

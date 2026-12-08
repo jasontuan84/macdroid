@@ -2,6 +2,7 @@
 #include "app/Settings.h"
 #include "app/Theme.h"
 #include "ui/BrowserWindow.h"
+#include "ui/MirrorWindow.h"
 
 #include <QTimer>
 
@@ -44,6 +45,8 @@ int main(int argc, char *argv[])
     const QStringList args = QApplication::arguments();
     if (args.contains(QStringLiteral("--show")))
         controller.showBrowser();
+    if (args.contains(QStringLiteral("--mirror")))
+        controller.showMirror();
 #ifndef NDEBUG
     // --demo [grid] : sample content;  --snapshot <png> : render the window and quit.
     if (args.contains(QStringLiteral("--demo"))) {
@@ -55,7 +58,9 @@ int main(int argc, char *argv[])
         const QString out = args.at(snap + 1);
         QTimer::singleShot(2500, &app, [&controller, out] {
             qWarning("snapshot size %dx%d visible=%d dpr=%f", controller.browser()->width(), controller.browser()->height(), int(controller.browser()->isVisible()), controller.browser()->devicePixelRatioF());
-            controller.browser()->grab().save(out);
+            QWidget *target = controller.mirror() && controller.mirror()->isVisible()
+                ? static_cast<QWidget *>(controller.mirror()) : controller.browser();
+            target->grab().save(out);
             QApplication::quit();
         });
     }

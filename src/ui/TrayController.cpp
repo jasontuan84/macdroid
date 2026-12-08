@@ -205,6 +205,10 @@ void TrayController::rebuild()
     }
 
     m_menu->addSeparator();
+    QAction *mirror = m_menu->addAction(tr("Mirror Phone Screen…"));
+    mirror->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+M")));
+    connect(mirror, &QAction::triggered, this, &TrayController::mirrorRequested);
+    m_menu->addSeparator();
     addSettings(m_menu);
     QAction *quit = m_menu->addAction(tr("Quit MacDroid"));
     quit->setShortcut(QKeySequence::Quit);

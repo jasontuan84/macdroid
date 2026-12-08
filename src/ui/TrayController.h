@@ -25,6 +25,7 @@ public:
 
 signals:
     void openBrowserRequested();
+    void mirrorRequested();
     void openPathRequested(const QStringList &parts);
     void retryRequested();
     void releaseRequested();

@@ -60,6 +60,13 @@ MacDroid is a native-looking macOS app that talks to Android phones over USB usi
 - Name clashes: Replace, Keep Both, Skip or Stop, with *Apply to all*.
 - Transfers popover with progress, speed, time left and cancel.
 
+### Screen Mirror
+- See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
+- Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
+- Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
+- Side buttons for Back, Home, Recent Apps, volume, power, notifications, rotate and screenshot.
+- Needs **USB debugging** on the phone and `adb` on the Mac (see [Requirements](#requirements)). Nothing is installed on the phone: MacDroid copies a small service (scrcpy-server) to `/data/local/tmp` and runs it only while the mirror window is open.
+
 ### Settings
 - Appearance: System, Light or Dark.
 - Language: System default, English or Vietnamese.
@@ -72,6 +79,7 @@ MacDroid is a native-looking macOS app that talks to Android phones over USB usi
 | **macOS** | 26 (Tahoe) or later, Apple silicon |
 | **Phone** | Any Android phone that supports MTP (*File transfer* USB mode) |
 | **Cable** | A USB cable that carries data, not a charge-only cable |
+| **Screen Mirror only** | **USB debugging** turned on in *Developer options* on the phone, and `adb` on the Mac: `brew install --cask android-platform-tools` (Android Studio also installs it) |
 
 > [!NOTE]
 > Android File Transfer, OpenMTP and similar apps cannot share the phone with MacDroid. Quit them before connecting.
@@ -168,6 +176,7 @@ Debug builds accept a few extra command-line options:
 | Option | Description |
 |---|---|
 | `--show` | Open the browser window at launch |
+| `--mirror` | Open the Screen Mirror window at launch (with `--snapshot`, renders that window) |
 | `--demo [grid]` | Show sample content without a phone (`grid` for icon view) |
 | `--snapshot <file.png>` | Render the window to an image and quit |
 | `--selftest` | Run an end-to-end MTP test (create, copy, move, rename, delete) against a connected phone |
@@ -187,6 +196,7 @@ Debug builds accept a few extra command-line options:
 | New Folder | ⇧⌘N |
 | Copy / Cut / Paste | ⌘C / ⌘X / ⌘V |
 | Move Item Here | ⌥⌘V |
+| Mirror Phone Screen | ⇧⌘M (menu bar) |
 | Delete Permanently | ⌘⌫ |
 | Copy instead of move while dragging | Hold ⌥ |
 
@@ -213,6 +223,12 @@ Android shows no storage over MTP while the phone is locked. Unlock it; MacDroid
 </details>
 
 <details>
+<summary><b>Screen Mirror asks to turn on USB debugging</b></summary>
+
+Screen Mirror uses ADB, not MTP. On the phone, open *Settings › About phone* and tap *Build number* seven times, then turn on *USB debugging* in *Settings › System › Developer options*. When the phone asks *Allow USB debugging?*, tap **Allow** (select *Always allow from this computer*). Some phones need an extra switch: on Xiaomi, also turn on *USB debugging (Security settings)* so the mouse and keyboard work. Apps that block screenshots (banking, DRM video) show a black screen in the mirror.
+</details>
+
+<details>
 <summary><b>macOS says MacDroid cannot be opened or verified</b></summary>
 
 See the note in [Install](#install): right-click the app, choose **Open**, or remove the quarantine flag with `xattr`.
@@ -227,9 +243,10 @@ See the note in [Install](#install): right-click the app, choose **Open**, or re
 ├── docs/                   App artwork and README screenshots
 ├── i18n/                   Qt translations (English, Vietnamese)
 ├── scripts/                Release DMG build and DMG background
+├── third_party/scrcpy/     scrcpy-server 5.0.1 (Apache 2.0) for Screen Mirror
 └── src/
     ├── app/                Application controller, settings, theme, self test
-    ├── core/               MTP worker thread, USB monitor, transfer manager
+    ├── core/               MTP worker thread, USB monitor, transfer manager, ADB and Screen Mirror session
     ├── platform/           AppKit / Objective-C++ integration, libusb guard
     └── ui/                 Browser window, sidebar, views, menu bar, popovers
 ```
@@ -248,10 +265,12 @@ The UI is available in **English** (default) and **Vietnamese**. Translations li
 
 | Library | Version used | License | Used for |
 |---|---|---|---|
-| [Qt](https://www.qt.io) (Core, Gui, Widgets) | 6.12 | LGPL v3 / commercial | User interface, models and views, translations |
+| [Qt](https://www.qt.io) (Core, Gui, Widgets, Network) | 6.12 | LGPL v3 / commercial | User interface, models and views, translations |
 | [libmtp](https://libmtp.sourceforge.net) | 1.1.23 | LGPL 2.1 or later | MTP protocol: devices, storages, file operations |
 | [libusb](https://libusb.info) | 1.0.30 | LGPL 2.1 or later | USB access used by libmtp |
-| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement |
+| [scrcpy-server](https://github.com/Genymobile/scrcpy) | 5.0.1 | Apache 2.0 | Screen Mirror: runs on the phone, streams the screen and injects input |
+| [adb](https://developer.android.com/tools/adb) (not bundled) | any recent | Apache 2.0 (Android Platform Tools) | Screen Mirror: talks to the phone over USB debugging |
+| Apple system frameworks | macOS 26 SDK | Apple SDK | AppKit, IOKit, CoreFoundation, UniformTypeIdentifiers, QuickLookThumbnailing, UserNotifications, ServiceManagement, VideoToolbox, CoreMedia, CoreVideo |
 
 Build tools: CMake, Ninja, pkg-config, Xcode (Clang, Swift, `iconutil`, `SetFile`) and Qt's `macdeployqt`.
 

@@ -10,6 +10,7 @@ class UsbMonitor;
 class TransferManager;
 class TrayController;
 class BrowserWindow;
+class MirrorWindow;
 
 // Wires USB detection, the MTP session, the menu bar extra and the browser
 // window together, and owns the connection state machine:
@@ -23,7 +24,9 @@ public:
 
     void start();
     void showBrowser();
+    void showMirror();
     BrowserWindow *browser() const { return m_browser; }
+    MirrorWindow *mirror() const { return m_mirror; }
 
 private:
     enum class State { NoDevice, Attention, Connected };
@@ -35,6 +38,7 @@ private:
     void enterConnected(const mtp::DeviceInfo &info);
     void eject();
     void quit();
+    void updateDockIcon();
     QString usbPhoneName() const;
 
     MtpWorker *m_worker;
@@ -42,6 +46,7 @@ private:
     TransferManager *m_transfers;
     TrayController *m_tray;
     BrowserWindow *m_browser;
+    MirrorWindow *m_mirror = nullptr;
     QTimer m_rescanTimer;
     QTimer m_pollTimer;
     State m_state = State::NoDevice;

@@ -15,7 +15,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OBJCXX_STANDARD 20)
 
-find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets LinguistTools)
+find_package(Qt6 6.10 REQUIRED COMPONENTS Widgets Network LinguistTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBMTP REQUIRED IMPORTED_TARGET libmtp)
 pkg_check_modules(LIBUSB REQUIRED IMPORTED_TARGET libusb-1.0)
@@ -41,6 +41,8 @@ set(SOURCES
     src/core/MtpWorker.h           src/core/MtpWorker.cpp
     src/core/UsbMonitor.h          src/core/UsbMonitor.cpp
     src/core/TransferManager.h     src/core/TransferManager.cpp
+    src/core/AdbClient.h           src/core/AdbClient.cpp
+    src/core/MirrorSession.h       src/core/MirrorSession.cpp
     src/ui/BrowserWindow.h         src/ui/BrowserWindow.cpp
     src/ui/FileModel.h             src/ui/FileModel.cpp
     src/ui/FileViews.h             src/ui/FileViews.cpp
@@ -49,7 +51,10 @@ set(SOURCES
     src/ui/TransfersPopup.h        src/ui/TransfersPopup.cpp
     src/ui/TrayController.h        src/ui/TrayController.cpp
     src/ui/Icons.h                 src/ui/Icons.cpp
+    src/ui/MirrorView.h            src/ui/MirrorView.cpp
+    src/ui/MirrorWindow.h          src/ui/MirrorWindow.cpp
     src/platform/MacPlatform.h     src/platform/MacPlatform.mm
+    src/platform/H264Decoder.h     src/platform/H264Decoder.mm
 )
 
 # App icon: generated from docs/app-icon.png at build time.
@@ -63,7 +68,14 @@ add_custom_command(
     VERBATIM)
 set_source_files_properties(${APP_ICON_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
-qt_add_executable(MacDroid MACOSX_BUNDLE ${SOURCES} ${APP_ICON_ICNS})
+# Screen Mirror: device-side server pushed to the phone over ADB (Apache 2.0,
+# see third_party/scrcpy/README.md). Ends up in Contents/Resources.
+set(SCRCPY_SERVER ${CMAKE_CURRENT_SOURCE_DIR}/third_party/scrcpy/scrcpy-server)
+set(SCRCPY_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/scrcpy/LICENSE)
+set_source_files_properties(${SCRCPY_SERVER} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+set_source_files_properties(${SCRCPY_LICENSE} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/scrcpy)
+
+qt_add_executable(MacDroid MACOSX_BUNDLE ${SOURCES} ${APP_ICON_ICNS} ${SCRCPY_SERVER} ${SCRCPY_LICENSE})
 
 qt_add_translations(MacDroid
     TS_FILES i18n/macdroid_en.ts i18n/macdroid_vi.ts
@@ -76,6 +88,7 @@ target_compile_definitions(MacDroid PRIVATE PROJECT_VERSION_STRING="${PROJECT_VE
 
 target_link_libraries(MacDroid PRIVATE
     Qt6::Widgets
+    Qt6::Network
     PkgConfig::LIBMTP
     MacDroidUsbGuard
     "-framework AppKit"
@@ -85,9 +98,12 @@ target_link_libraries(MacDroid PRIVATE
     "-framework QuickLookThumbnailing"
     "-framework UserNotifications"
     "-framework ServiceManagement"
+    "-framework VideoToolbox"
+    "-framework CoreMedia"
+    "-framework CoreVideo"
 )
 
-set_source_files_properties(src/platform/MacPlatform.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+set_source_files_properties(src/platform/MacPlatform.mm src/platform/H264Decoder.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 
 set_target_properties(MacDroid PROPERTIES
     BUILD_RPATH "@executable_path/../Frameworks"
