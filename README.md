@@ -24,9 +24,9 @@ MacDroid is a native-looking macOS app for Android phones connected over USB. It
 - **Screen Mirror**: the live phone screen in a Mac window, controlled with the mouse and keyboard over **ADB** (USB debugging), with buttons for Back, Home, volume, power, unlock and more.
 
 <p align="center">
-  <img src="docs/images/macdroid-1.png" width="840" alt="Screen Mirror showing the home screen of an ASUS ROG Phone 6 next to the Phone Browser window showing photo thumbnails from the phone">
+  <img src="docs/images/macdroid-1.png" width="840" alt="Screen Mirror showing the lock screen of an ASUS ROG Phone 6 with the button column on the right, next to the Phone Browser window showing the folders of the phone's internal storage">
   <br>
-  <sub>Screen Mirror (left) with the phone buttons below the screen, and Phone Browser (right) with thumbnails generated from the phone.</sub>
+  <sub>Screen Mirror (left) with the phone buttons, battery and free space in a column at the top right, and Phone Browser (right) with the phone's internal storage.</sub>
 </p>
 
 <p align="center">
