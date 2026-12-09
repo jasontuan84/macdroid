@@ -12,6 +12,10 @@ void setOpenBrowserOnConnect(bool on);
 bool mirrorOnTop();
 void setMirrorOnTop(bool on);
 
+// Phone Browser type filter: FileSortProxy::TypeFlag bits, all by default.
+int fileTypeFilter();
+void setFileTypeFilter(int flags);
+
 bool showHiddenFiles();
 void setShowHiddenFiles(bool on);
 

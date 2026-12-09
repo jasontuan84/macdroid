@@ -211,13 +211,67 @@ void FileSortProxy::setSearchText(const QString &text)
     endFilterChange(QSortFilterProxyModel::Direction::Rows);
 }
 
+void FileSortProxy::setTypeFilter(int flags)
+{
+    flags &= AllTypes;
+    if (flags == m_types)
+        return;
+    beginFilterChange();
+    m_types = flags;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+}
+
+FileSortProxy::TypeFlag FileSortProxy::typeOf(const mtp::Entry &e)
+{
+    if (e.isImage())
+        return Images;
+    if (e.isVideo())
+        return Videos;
+    return Other;
+}
+
+bool FileSortProxy::passesBaseFilter(const mtp::Entry &e) const
+{
+    if (!m_showHidden && e.name.startsWith(u'.'))
+        return false;
+    if (!m_search.isEmpty() && !e.name.contains(m_search, Qt::CaseInsensitive))
+        return false;
+    return true;
+}
+
+int FileSortProxy::countOfType(TypeFlag type) const
+{
+    auto *m = static_cast<FileModel *>(sourceModel());
+    int n = 0;
+    for (int row = 0; row < m->rowCount(); ++row) {
+        const mtp::Entry &e = m->entry(row);
+        if (!e.isFolder && typeOf(e) == type && passesBaseFilter(e))
+            ++n;
+    }
+    return n;
+}
+
+int FileSortProxy::hiddenByTypeFilter() const
+{
+    if (!isTypeFiltered())
+        return 0;
+    auto *m = static_cast<FileModel *>(sourceModel());
+    int n = 0;
+    for (int row = 0; row < m->rowCount(); ++row) {
+        const mtp::Entry &e = m->entry(row);
+        if (!e.isFolder && !(m_types & typeOf(e)) && passesBaseFilter(e))
+            ++n;
+    }
+    return n;
+}
+
 bool FileSortProxy::filterAcceptsRow(int sourceRow, const QModelIndex &) const
 {
     auto *m = static_cast<FileModel *>(sourceModel());
     const mtp::Entry &e = m->entry(sourceRow);
-    if (!m_showHidden && e.name.startsWith(u'.'))
+    if (!passesBaseFilter(e))
         return false;
-    if (!m_search.isEmpty() && !e.name.contains(m_search, Qt::CaseInsensitive))
+    if (!e.isFolder && !(m_types & typeOf(e)))
         return false;
     return true;
 }

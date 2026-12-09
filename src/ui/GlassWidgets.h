@@ -34,6 +34,8 @@ public:
     void setSymbol(const QString &symbol);
     void setStandalone(bool standalone) { m_standalone = standalone; update(); }  // own capsule background
     void setShowMenuArrow(bool on) { m_menuArrow = on; updateGeometry(); update(); }
+    // Draws the symbol in this colour instead of the normal ink (invalid = normal).
+    void setTint(const QColor &color) { m_tint = color; update(); }
     QSize sizeHint() const override;
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -44,6 +46,7 @@ private:
     bool m_standalone = false;
     bool m_menuArrow = false;
     bool m_hover = false;
+    QColor m_tint;
 };
 
 // Circular progress indicator button for transfers.

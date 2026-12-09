@@ -19,6 +19,9 @@ void setOpenBrowserOnConnect(bool on) { store().setValue("openBrowserOnConnect",
 bool mirrorOnTop() { return store().value("mirrorOnTop", false).toBool(); }
 void setMirrorOnTop(bool on) { store().setValue("mirrorOnTop", on); }
 
+int fileTypeFilter() { return store().value("fileTypeFilter", 7).toInt() & 7; }
+void setFileTypeFilter(int flags) { store().setValue("fileTypeFilter", flags & 7); }
+
 bool showHiddenFiles() { return store().value("showHiddenFiles", false).toBool(); }
 void setShowHiddenFiles(bool on) { store().setValue("showHiddenFiles", on); }
 

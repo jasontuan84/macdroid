@@ -68,6 +68,17 @@ public:
     void setShowHidden(bool show);
     void setSearchText(const QString &text);
 
+    // Type filter. Folders always pass, so every folder stays reachable.
+    enum TypeFlag { Images = 1, Videos = 2, Other = 4, AllTypes = Images | Videos | Other };
+    static TypeFlag typeOf(const mtp::Entry &e);
+    void setTypeFilter(int flags);
+    int typeFilter() const { return m_types; }
+    bool isTypeFiltered() const { return m_types != AllTypes; }
+    // Files of one type that pass the hidden and search filters (type filter ignored).
+    int countOfType(TypeFlag type) const;
+    // Rows the type filter alone hides.
+    int hiddenByTypeFilter() const;
+
 protected:
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
     bool filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const override;
@@ -76,6 +87,9 @@ private:
     QCollator m_collator;
     bool m_showHidden = false;
     QString m_search;
+    int m_types = AllTypes;
+
+    bool passesBaseFilter(const mtp::Entry &e) const;
 };
 
 QString formatModified(const QDateTime &dt);

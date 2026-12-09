@@ -89,6 +89,7 @@ BrowserWindow::BrowserWindow(MtpWorker *worker, TransferManager *transfers, QWid
     m_proxy = new FileSortProxy(this);
     m_proxy->setSourceModel(m_model);
     m_proxy->setShowHidden(Settings::showHiddenFiles());
+    m_proxy->setTypeFilter(Settings::fileTypeFilter());
 
     buildUi();
     buildMenus();
@@ -102,6 +103,7 @@ BrowserWindow::BrowserWindow(MtpWorker *worker, TransferManager *transfers, QWid
         if (m_listReq && m_connected) {
             m_emptyLabel->setText(tr("Loading…"));
             m_emptyLabel->show();
+            m_showAllBtn->hide();
         }
     });
 
@@ -193,6 +195,10 @@ void BrowserWindow::buildUi()
     m_emptyLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
     Theme::setSecondary(m_emptyLabel, 0.45);
     m_emptyLabel->hide();
+    m_showAllBtn = new QPushButton(tr("Show All"), m_stack);
+    m_showAllBtn->setFocusPolicy(Qt::NoFocus);
+    m_showAllBtn->hide();
+    connect(m_showAllBtn, &QPushButton::clicked, this, [this] { setTypeFilter(FileSortProxy::AllTypes); });
 
     m_pathBar = buildPathBar();
     v->addWidget(m_pathBar);
@@ -292,6 +298,13 @@ QWidget *BrowserWindow::buildToolbar()
     m_sortBtn->setPopupMode(QToolButton::InstantPopup);
     h->addWidget(m_sortBtn);
 
+    // Type filter (Images / Videos / Other); its menu is built in buildMenus().
+    m_filterBtn = new Glass::Button(QStringLiteral("line.3.horizontal.decrease.circle"), tr("Filter"), bar);
+    m_filterBtn->setStandalone(true);
+    m_filterBtn->setShowMenuArrow(true);
+    m_filterBtn->setPopupMode(QToolButton::InstantPopup);
+    h->addWidget(m_filterBtn);
+
     auto *actions = new Glass::Group(bar);
     m_newFolderBtn = new Glass::Button(QStringLiteral("folder.badge.plus"), tr("New Folder"), actions);
     m_copyToMacBtn = new Glass::Button(QStringLiteral("square.and.arrow.down"), tr("Copy to Mac…"), actions);
@@ -330,8 +343,7 @@ QWidget *BrowserWindow::buildToolbar()
     connect(m_search, &QLineEdit::textChanged, this, [this](const QString &t) {
         m_proxy->setSearchText(t);
         updateStatus();
-        m_emptyLabel->setVisible(m_connected && m_proxy->rowCount() == 0 && !m_listReq);
-        m_emptyLabel->setText(t.isEmpty() ? tr("This folder is empty") : tr("No results"));
+        updateEmptyState();
     });
     h->addWidget(m_search);
     return bar;
@@ -459,11 +471,43 @@ void BrowserWindow::buildMenus()
         setSort(m_proxy->sortColumn() < 0 ? 0 : m_proxy->sortColumn(), on ? Qt::DescendingOrder : Qt::AscendingOrder);
     });
     m_sortBtn->setMenu(m_sortMenu);
+
+    // Show: file type filter, also the toolbar Filter button's menu.
+    m_filterMenu = view->addMenu(tr("Show"));
+    const auto addType = [this](const QString &text, const char *key, int flag) {
+        QAction *a = m_filterMenu->addAction(text);
+        a->setCheckable(true);
+        a->setData(flag);
+        a->setShortcut(QKeySequence(QString::fromLatin1(key)));
+        addAction(a);
+        connect(a, &QAction::triggered, this, [this, flag](bool on) {
+            setTypeFilter(on ? (m_proxy->typeFilter() | flag) : (m_proxy->typeFilter() & ~flag));
+        });
+        return a;
+    };
+    // ⌃⌘1/2/3 (Qt's Meta is the Control key on macOS).
+    m_actFilterImages = addType(tr("Images"), "Ctrl+Meta+1", FileSortProxy::Images);
+    m_actFilterVideos = addType(tr("Videos"), "Ctrl+Meta+2", FileSortProxy::Videos);
+    m_actFilterOther = addType(tr("Other"), "Ctrl+Meta+3", FileSortProxy::Other);
+    m_filterMenu->addSeparator();
+    m_actFilterAll = m_filterMenu->addAction(tr("Show All"));
+    connect(m_actFilterAll, &QAction::triggered, this, [this] { setTypeFilter(FileSortProxy::AllTypes); });
+    // Counts for the current folder, taken when the menu opens.
+    connect(m_filterMenu, &QMenu::aboutToShow, this, [this] {
+        const auto label = [this](const QString &name, FileSortProxy::TypeFlag t) {
+            return m_connected ? QStringLiteral("%1 (%2)").arg(name).arg(m_proxy->countOfType(t)) : name;
+        };
+        m_actFilterImages->setText(label(tr("Images"), FileSortProxy::Images));
+        m_actFilterVideos->setText(label(tr("Videos"), FileSortProxy::Videos));
+        m_actFilterOther->setText(label(tr("Other"), FileSortProxy::Other));
+    });
+    m_filterBtn->setMenu(m_filterMenu);
     view->addSeparator();
     m_actShowHidden = add(view, tr("Show Hidden Files"), QKeySequence(QStringLiteral("Ctrl+Shift+.")), [this](bool on) {
         Settings::setShowHiddenFiles(on);
         m_proxy->setShowHidden(on);
         updateStatus();
+        updateEmptyState();
     });
     m_actShowHidden->setCheckable(true);
     Theme::instance()->populateMenu(view->addMenu(tr("Appearance")));
@@ -497,6 +541,68 @@ void BrowserWindow::buildMenus()
 
     setViewMode(Settings::viewMode());
     updateSortUi();
+    updateFilterUi();
+}
+
+void BrowserWindow::setTypeFilter(int flags)
+{
+    flags &= FileSortProxy::AllTypes;
+    if (flags == 0)
+        flags = m_proxy->typeFilter();   // at least one type stays shown
+    Settings::setFileTypeFilter(flags);
+    m_proxy->setTypeFilter(flags);
+    updateFilterUi();
+    updateStatus();
+    updateEmptyState();
+    updateActions();
+    requestVisibleThumbnails();
+}
+
+void BrowserWindow::updateFilterUi()
+{
+    const int flags = m_proxy->typeFilter();
+    const QList<QAction *> acts{m_actFilterImages, m_actFilterVideos, m_actFilterOther};
+    int checked = 0;
+    for (QAction *a : acts) {
+        a->setChecked(flags & a->data().toInt());
+        checked += a->isChecked();
+    }
+    // The last checked type cannot be unchecked: the list never empties itself.
+    for (QAction *a : acts)
+        a->setEnabled(!(checked == 1 && a->isChecked()));
+    const bool filtered = m_proxy->isTypeFiltered();
+    m_actFilterAll->setEnabled(filtered);
+    m_filterBtn->setSymbol(filtered ? QStringLiteral("line.3.horizontal.decrease.circle.fill")
+                                    : QStringLiteral("line.3.horizontal.decrease.circle"));
+    m_filterBtn->setTint(filtered ? palette().color(QPalette::Accent) : QColor());
+    const QString tip = filtered ? tr("Filter (on)") : tr("Filter");
+    m_filterBtn->setToolTip(tip);
+    m_filterBtn->setAccessibleName(tip);
+}
+
+void BrowserWindow::updateEmptyState()
+{
+    if (!m_connected || m_listReq || m_stack->currentIndex() == PlaceholderPage) {
+        if (!m_listReq)
+            m_emptyLabel->hide();
+        m_showAllBtn->hide();
+        return;
+    }
+    const bool empty = m_proxy->rowCount() == 0;
+    const bool byFilter = empty && m_proxy->hiddenByTypeFilter() > 0;
+    if (byFilter)
+        m_emptyLabel->setText(tr("No items match the filter"));
+    else
+        m_emptyLabel->setText(m_search->text().isEmpty() ? tr("This folder is empty") : tr("No results"));
+    m_emptyLabel->setVisible(empty);
+    m_emptyLabel->setGeometry(m_stack->rect());
+    m_emptyLabel->raise();
+    m_showAllBtn->setVisible(byFilter);
+    if (byFilter) {
+        m_showAllBtn->adjustSize();
+        m_showAllBtn->move((m_stack->width() - m_showAllBtn->width()) / 2, m_stack->height() / 2 + 16);
+        m_showAllBtn->raise();
+    }
 }
 
 // ------------------------------------------------------------------ connection state
@@ -521,6 +627,7 @@ void BrowserWindow::showPlaceholder(const QString &symbol, const QString &title,
     m_phRetry->setVisible(retry);
     m_stack->setCurrentIndex(PlaceholderPage);
     m_emptyLabel->hide();
+    m_showAllBtn->hide();
 }
 
 void BrowserWindow::updateWindowTitle()
@@ -744,6 +851,7 @@ void BrowserWindow::onFolderListed(quint64 req, quint32 storageId, quint32 paren
     m_loadingTimer.stop();
     if (!error.isEmpty()) {
         m_emptyLabel->hide();
+        m_showAllBtn->hide();
         if (m_loc.path.size() > 1) {
             Location up = m_loc;
             up.path.removeLast();
@@ -807,10 +915,7 @@ void BrowserWindow::onFolderListed(quint64 req, quint32 storageId, quint32 paren
     selectNames(keep, m_editAfterLoad);
     m_selectAfterLoad.clear();
     m_editAfterLoad = false;
-    m_emptyLabel->setText(m_search->text().isEmpty() ? tr("This folder is empty") : tr("No results"));
-    m_emptyLabel->setVisible(m_proxy->rowCount() == 0);
-    m_emptyLabel->setGeometry(m_stack->rect());
-    m_emptyLabel->raise();
+    updateEmptyState();
     updateStatus();
     updateActions();
 }
@@ -976,6 +1081,8 @@ void BrowserWindow::updateStatus()
     QString text = tr("%n item(s)", nullptr, total);
     if (selected > 0)
         text += QStringLiteral(", ") + tr("%n selected", nullptr, selected);
+    if (const int hidden = m_proxy->hiddenByTypeFilter())
+        text += QStringLiteral(" · ") + tr("%n hidden by filter", nullptr, hidden);
     for (const mtp::Storage &s : m_device.storages) {
         if (s.id == m_loc.storageId) {
             text += QStringLiteral(" · ") + tr("%1 available").arg(QLocale().formattedDataSize(s.freeBytes, 1, QLocale::DataSizeSIFormat));
@@ -1532,6 +1639,8 @@ void BrowserWindow::showEvent(QShowEvent *e)
         }
     }
     m_emptyLabel->setGeometry(m_stack->rect());
+    m_showAllBtn->adjustSize();
+    m_showAllBtn->move((m_stack->width() - m_showAllBtn->width()) / 2, m_stack->height() / 2 + 16);
 }
 
 void BrowserWindow::changeEvent(QEvent *e)
@@ -1539,6 +1648,8 @@ void BrowserWindow::changeEvent(QEvent *e)
     QMainWindow::changeEvent(e);
     if (e->type() == QEvent::PaletteChange || e->type() == QEvent::ApplicationPaletteChange) {
         update();
+        if (m_actFilterAll)
+            updateFilterUi();   // accent tint follows light / dark
         if (m_stack && m_stack->currentIndex() == PlaceholderPage)
             m_phIcon->setPixmap(Icons::symbol(m_connected ? QStringLiteral("exclamationmark.triangle") : QStringLiteral("iphone"),
                                               48, Glass::secondaryInk(this), devicePixelRatioF(), -1));

@@ -111,6 +111,14 @@
         <translation>Thử lại</translation>
     </message>
     <message>
+        <source>Show All</source>
+        <translation>Hiện tất cả</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Lọc</translation>
+    </message>
+    <message>
         <source>File</source>
         <translation>Tệp</translation>
     </message>
@@ -187,6 +195,22 @@
         <translation>Giảm dần</translation>
     </message>
     <message>
+        <source>Show</source>
+        <translation>Hiện</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Ảnh</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Video</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Khác</translation>
+    </message>
+    <message>
         <source>Show Hidden Files</source>
         <translation>Hiện tệp ẩn</translation>
     </message>
@@ -217,6 +241,14 @@
     <message>
         <source>Minimize</source>
         <translation>Thu nhỏ</translation>
+    </message>
+    <message>
+        <source>Filter (on)</source>
+        <translation>Lọc (đang bật)</translation>
+    </message>
+    <message>
+        <source>No items match the filter</source>
+        <translation>Không có mục nào khớp bộ lọc</translation>
     </message>
     <message>
         <source>%1 · Phone Browser</source>
@@ -288,6 +320,12 @@
         <source>%n selected</source>
         <translation>
             <numerusform>đã chọn %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hidden by filter</source>
+        <translation>
+            <numerusform>%n mục bị lọc ẩn</numerusform>
         </translation>
     </message>
     <message>

@@ -10,6 +10,28 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-09
+
+### Added
+
+- **File type filter** in Phone Browser: a Filter button next to Sort By
+  opens a menu with **Images**, **Videos** and **Other** (all checked by
+  default), each with its count in the current folder, and **Show All**.
+  The list updates at once, without reading the folder from the phone again.
+  The same choices are in *View › Show* with ⌃⌘1, ⌃⌘2 and ⌃⌘3.
+  - Folders always stay visible, so every folder can still be opened.
+  - The last checked type cannot be unchecked.
+  - The filter combines with search, and selected files that the filter
+    hides are deselected, so Copy and Delete act only on visible files.
+  - While filtering, the button icon is filled in the accent color and the
+    status bar shows how many items the filter hides. A folder with nothing
+    left shows "No items match the filter" with a **Show All** button.
+  - The choice is saved and applies to every folder.
+- **Keep on Top** in the Screen Mirror button column: a pin button keeps the
+  mirror window above other apps' windows, also over full-screen apps. Click
+  it again to turn it off. The choice is saved, and it works without a
+  mirror connection.
+
 ## [1.3.0] - 2026-12-08
 
 ### Added

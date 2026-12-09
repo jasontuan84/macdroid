@@ -151,7 +151,7 @@ void Button::paintEvent(QPaintEvent *)
     }
 
     const qreal dpr = devicePixelRatioF();
-    const QColor color = ink(this, isEnabled());
+    const QColor color = (m_tint.isValid() && isEnabled()) ? m_tint : ink(this, isEnabled());
     const QPixmap icon = Icons::symbol(m_symbol, 14, color, dpr);
     const QSizeF isz = icon.deviceIndependentSize();
     qreal x = text().isEmpty() ? (width() - isz.width()) / 2 : 12;

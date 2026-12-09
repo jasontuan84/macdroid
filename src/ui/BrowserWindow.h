@@ -102,6 +102,9 @@ private:
     void updateStatus();
     void updateBreadcrumb();
     void updateSortUi();
+    void setTypeFilter(int flags);
+    void updateFilterUi();
+    void updateEmptyState();
     void setViewMode(int mode);
     void setSort(int column, Qt::SortOrder order);
     void requestVisibleThumbnails();
@@ -151,6 +154,7 @@ private:
     Glass::Button *m_gridBtn;
     Glass::Button *m_listBtn;
     Glass::Button *m_sortBtn;
+    Glass::Button *m_filterBtn;
     Glass::Button *m_newFolderBtn;
     Glass::Button *m_copyToMacBtn;
     Glass::Button *m_deleteBtn;
@@ -165,6 +169,10 @@ private:
         *m_actUp = nullptr, *m_actRefresh = nullptr, *m_actTransfers = nullptr, *m_actDescending = nullptr;
     QActionGroup *m_sortGroup = nullptr;
     QMenu *m_sortMenu = nullptr;
+    QMenu *m_filterMenu = nullptr;
+    QAction *m_actFilterImages = nullptr, *m_actFilterVideos = nullptr, *m_actFilterOther = nullptr,
+        *m_actFilterAll = nullptr;
+    QPushButton *m_showAllBtn = nullptr;   // in the empty state when the filter hides everything
 
     mtp::DeviceInfo m_device;
     bool m_connected = false;

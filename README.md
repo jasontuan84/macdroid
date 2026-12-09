@@ -9,7 +9,7 @@
 [![macOS](https://img.shields.io/badge/macOS-26%20Tahoe%2B-000000?logo=apple&logoColor=white)](#requirements)
 [![Qt](https://img.shields.io/badge/Qt-6.12-41CD52?logo=qt&logoColor=white)](https://www.qt.io)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](#tech-stack)
-[![Version](https://img.shields.io/badge/version-1.3.0-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.0-blue)](CHANGELOG.md)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-orange)](#localisation)
 
 [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Dependencies](#dependencies)
@@ -51,7 +51,8 @@ MacDroid is a native-looking macOS app for Android phones connected over USB. It
 ### Phone Browser
 - Standard macOS window with a title bar showing the phone name, for example *ROG_Phone6 · Phone Browser*.
 - Floating glass sidebar with the device, its storages (free space and usage bar) and favourite folders: DCIM, Download, Pictures, Documents, Movies, Music.
-- Toolbar with back and forward, view mode, sort menu, New Folder, Copy to Mac, Delete, Mirror Phone Screen, transfers indicator and search.
+- Toolbar with back and forward, view mode, sort menu, filter menu, New Folder, Copy to Mac, Delete, Mirror Phone Screen, transfers indicator and search.
+- **Filter** by file type: Images, Videos and Other, with counts for the current folder (also *View › Show*, ⌃⌘1/2/3). Folders always stay visible; the status bar shows how many items the filter hides.
 - **List view** (Name, Date Modified, Size, Kind) and **icon view** with thumbnails for images, videos (with a play badge) and PDFs.
 - Folders first, natural name sorting, sort by name, date, size or kind.
 - Native macOS file icons and localised *Kind* descriptions, clickable path bar, item count and free space.
@@ -70,7 +71,7 @@ MacDroid is a native-looking macOS app for Android phones connected over USB. It
 - See the phone screen live on the Mac and control it with the mouse and keyboard. Open it from the menu bar (**Mirror Phone Screen…**, ⇧⌘M) or the phone button in the toolbar.
 - Click to tap, drag to swipe, hold ⌥ while dragging to pinch, scroll with the wheel or trackpad. Right-click is Back, middle-click is Home.
 - Type on the Mac keyboard, including Vietnamese and other input methods. ⌘C, ⌘X and ⌘V copy, cut and paste between the Mac and the phone.
-- The window follows the phone's aspect ratio and rotation. A glass button column sits at the top right, beside the screen: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate, screenshot, record and **Phone Browser** (works even while the mirror is not connected).
+- The window follows the phone's aspect ratio and rotation. A glass button column sits at the top right, beside the screen: Back, Home, Recent Apps, volume, power, unlock, notifications, rotate, screenshot, record, **Keep on Top** (pin: the window stays above other apps' windows) and **Phone Browser** (both work even while the mirror is not connected).
 - **Battery** at the end of the column: the charge percentage under a battery icon, with a bolt while the phone charges. It turns red at 20% or less when not charging. Hover it for the charge state (charging, full, plugged in but not charging, on battery).
 - **Free space** below it: a drive icon with the phone's free internal storage. It turns orange below 25% free and red below 10% free. Hover it for used, total and free size.
 - **Screenshot**: the phone saves its own screenshot, and a PNG at the phone's resolution is saved on the Mac Desktop at the same time.
