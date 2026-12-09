@@ -41,6 +41,7 @@ signals:
 protected:
     void closeEvent(QCloseEvent *e) override;
     void hideEvent(QHideEvent *e) override;
+    void showEvent(QShowEvent *e) override;
 
 private:
     QWidget *buildSideBar();
@@ -63,6 +64,8 @@ private:
     void setControlsEnabled(bool on);
     void refreshStorage();
     void refreshBattery();
+    void setOnTop(bool on);
+    void updateOnTopButton();
 
     MirrorSession *m_session;
     MirrorView *m_view;
@@ -79,6 +82,7 @@ private:
     std::unique_ptr<ScreenRecorder> m_recorder;
     std::unique_ptr<AudioPlayer> m_audio;
     Glass::Button *m_recordBtn = nullptr;
+    Glass::Button *m_onTopBtn = nullptr;
     QTimer m_recordTick;
     QList<QAbstractButton *> m_phoneButtons;   // need the mirror connection
     StorageBadge *m_storage = nullptr;

@@ -8,6 +8,10 @@ namespace Settings {
 bool openBrowserOnConnect();
 void setOpenBrowserOnConnect(bool on);
 
+// Screen Mirror window stays above other windows.
+bool mirrorOnTop();
+void setMirrorOnTop(bool on);
+
 bool showHiddenFiles();
 void setShowHiddenFiles(bool on);
 

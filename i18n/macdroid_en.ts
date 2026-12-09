@@ -556,6 +556,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Keep on Top</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Open Phone Browser</source>
         <translation type="unfinished"></translation>
     </message>
@@ -725,6 +729,10 @@
     </message>
     <message>
         <source>Stop Recording (⇧⌘R)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stop Keeping on Top</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

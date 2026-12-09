@@ -1,5 +1,6 @@
 #include "ui/MirrorWindow.h"
 
+#include "app/Settings.h"
 #include "app/Theme.h"
 #include "core/MirrorSession.h"
 #include "platform/AudioPlayer.h"
@@ -344,6 +345,7 @@ QWidget *MirrorWindow::buildSideBar()
             {"record.circle", tr("Record Screen (⇧⌘R)"), [this] { toggleRecording(); }},
         },
         {
+            {"pin", tr("Keep on Top"), [this] { setOnTop(!Settings::mirrorOnTop()); }},
             {"folder", tr("Open Phone Browser"), [this] { emit browserRequested(); }},
         },
     };
@@ -359,14 +361,18 @@ QWidget *MirrorWindow::buildSideBar()
             auto *b = new Glass::Button(QString::fromLatin1(s.symbol), s.name, col);
             if (qstrcmp(s.symbol, "record.circle") == 0)
                 m_recordBtn = b;
-            if (qstrcmp(s.symbol, "folder") != 0)
+            // Phone Browser (MTP) and Keep on Top work without the mirror connection.
+            const bool needsPhone = qstrcmp(s.symbol, "folder") != 0 && qstrcmp(s.symbol, "pin") != 0;
+            if (qstrcmp(s.symbol, "pin") == 0) {
+                m_onTopBtn = b;
+                b->setCheckable(true);
+            }
+            if (needsPhone)
                 m_phoneButtons.append(b);
             b->setToolTip(s.name);
             b->setFixedSize(36, 34);
             b->setFocusPolicy(Qt::NoFocus);   // keep the keyboard on the phone view
             const auto action = s.action;
-            // Phone Browser works over MTP, without the mirror connection.
-            const bool needsPhone = qstrcmp(s.symbol, "folder") != 0;
             connect(b, &QAbstractButton::clicked, this, [this, action, needsPhone] {
                 if (!needsPhone || m_session->canControl())
                     action();
@@ -381,6 +387,7 @@ QWidget *MirrorWindow::buildSideBar()
     v->addSpacing(4);
     m_storage = new StorageBadge(col);
     v->addWidget(m_storage, 0, Qt::AlignHCenter);
+    updateOnTopButton();
     col->setToolTip(tr("Click and drag to swipe. Hold ⌥ while dragging to pinch. Right-click goes Back."));
     return col;
 }
@@ -802,6 +809,33 @@ void MirrorWindow::updateRecordButton()
     const QString tip = on ? tr("Stop Recording (⇧⌘R)") : tr("Record Screen (⇧⌘R)");
     m_recordBtn->setToolTip(tip);
     m_recordBtn->setAccessibleName(tip);
+}
+
+void MirrorWindow::setOnTop(bool on)
+{
+    Settings::setMirrorOnTop(on);
+    MacPlatform::setWindowOnTop(this, on);
+    updateOnTopButton();
+}
+
+void MirrorWindow::updateOnTopButton()
+{
+    if (!m_onTopBtn)
+        return;
+    const bool on = Settings::mirrorOnTop();
+    m_onTopBtn->setChecked(on);
+    m_onTopBtn->setSymbol(on ? QStringLiteral("pin.fill") : QStringLiteral("pin"));
+    const QString tip = on ? tr("Stop Keeping on Top") : tr("Keep on Top");
+    m_onTopBtn->setToolTip(tip);
+    m_onTopBtn->setAccessibleName(tip);
+}
+
+void MirrorWindow::showEvent(QShowEvent *e)
+{
+    QWidget::showEvent(e);
+    // The native window may be new after a hide; apply the saved level again.
+    if (!e->spontaneous())
+        MacPlatform::setWindowOnTop(this, Settings::mirrorOnTop());
 }
 
 void MirrorWindow::onVideoSizeChanged(QSize size)

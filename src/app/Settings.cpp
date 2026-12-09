@@ -16,6 +16,9 @@ QSettings &store()
 bool openBrowserOnConnect() { return store().value("openBrowserOnConnect", true).toBool(); }
 void setOpenBrowserOnConnect(bool on) { store().setValue("openBrowserOnConnect", on); }
 
+bool mirrorOnTop() { return store().value("mirrorOnTop", false).toBool(); }
+void setMirrorOnTop(bool on) { store().setValue("mirrorOnTop", on); }
+
 bool showHiddenFiles() { return store().value("showHiddenFiles", false).toBool(); }
 void setShowHiddenFiles(bool on) { store().setValue("showHiddenFiles", on); }
 

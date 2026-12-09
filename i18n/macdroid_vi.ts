@@ -552,6 +552,10 @@
         <translation>Ghi màn hình (⇧⌘R)</translation>
     </message>
     <message>
+        <source>Keep on Top</source>
+        <translation>Luôn ở trên cùng</translation>
+    </message>
+    <message>
         <source>Open Phone Browser</source>
         <translation>Mở Trình duyệt điện thoại</translation>
     </message>
@@ -722,6 +726,10 @@
     <message>
         <source>Stop Recording (⇧⌘R)</source>
         <translation>Dừng ghi (⇧⌘R)</translation>
+    </message>
+    <message>
+        <source>Stop Keeping on Top</source>
+        <translation>Thôi giữ ở trên cùng</translation>
     </message>
 </context>
 <context>

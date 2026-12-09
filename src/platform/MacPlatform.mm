@@ -297,6 +297,21 @@ void titleBarDoubleClick(QWidget *widget)
         [win performZoom:nil];
 }
 
+void setWindowOnTop(QWidget *window, bool onTop)
+{
+    NSWindow *win = nativeView(window).window;
+    if (!win)
+        return;
+    win.level = onTop ? NSFloatingWindowLevel : NSNormalWindowLevel;
+    // On top also over full-screen apps, in their Space.
+    NSWindowCollectionBehavior b = win.collectionBehavior;
+    if (onTop)
+        b |= NSWindowCollectionBehaviorFullScreenAuxiliary;
+    else
+        b &= ~NSWindowCollectionBehaviorFullScreenAuxiliary;
+    win.collectionBehavior = b;
+}
+
 QImage fileTypeImage(const QString &extension, bool isFolder, int pixelSize)
 {
     @autoreleasepool {

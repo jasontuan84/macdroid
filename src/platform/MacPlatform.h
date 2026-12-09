@@ -25,6 +25,9 @@ void styleBrowserWindow(QWidget *window);   // disables window tabs
 bool startWindowDrag(QWidget *widget);
 // Title bar double-click: performs the user's system preference (zoom/minimise).
 void titleBarDoubleClick(QWidget *widget);
+// Keeps the window above other apps' windows (floating level) or returns it
+// to the normal level. Applies to the window's current native window.
+void setWindowOnTop(QWidget *window, bool onTop);
 bool isDarkAppearance();
 // "system" (follow macOS), "light" or "dark" for native AppKit UI.
 void setAppearance(const QString &mode);
